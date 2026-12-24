@@ -1,0 +1,3549 @@
+D 0x0000 0x0004 cabecera "AB" y la direccion de INIT, 0x003B
+F 0x0000 2,w1
+B 0x0004 ===== ARRANQUE, RST E INTERRUPCION =====
+B 0x0004 El cartucho ocupa la pagina 0 en lugar de la BIOS: los RST y la interrupcion 0x0038 son suyos y no llama a la BIOS nunca.
+L 0x0004 reinicia Segunda parte de la cabecera "AB". El `rst 0` y el `jp 0000` ejecutan 41 42 3B 00 (ld b,c / ld b,d / dec sp / nop) y llegan aqui
+D 0x0006 0x0008 h0006 Los otros dos bytes de la cabecera (STATEMENT ya es el `jr` de 0x0004)
+L 0x0008 que_prueba rst 08: A = la prueba en curso (0 = portada, 1 a 10 = las diez pruebas, en 0xE2F6)
+D 0x000C 0x0010 h000C Hueco hasta el rst siguiente
+L 0x0010 palabra_de_prueba rst 10: HL = la palabra que le toca a la prueba en la tabla HL
+C 0x0010 A = byte bajo, HL + 1 vez la prueba
+C 0x0011 otra vez la prueba: las entradas son de dos bytes
+C 0x0012 byte bajo
+C 0x0013 pasa al byte alto
+C 0x0014 byte alto
+C 0x0015 HL ya es la palabra
+D 0x0017 0x0018 h0017 Hueco
+L 0x0018 estado_intento rst 18: HL = 0xE032 y A = lo que hay: el estado del intento
+C 0x0018 bit 0 hay intento, 1 marcas en el suelo, 2 objeto en el aire, 3 y 4 corre el 2 y el 1, 5 y 6 siguen en la prueba el 2 y el 1, 7 espera la salida
+C 0x001B A = los bits del intento
+D 0x001D 0x0020 h001D Hueco
+L 0x0020 estado_salto rst 20: HL = 0xE033 y A = lo que hay: el estado del salto o lanzamiento
+C 0x0020 bit 2 boton soltado, 3 marca valida, 4 ya ha saltado o lanzado, 5 se suelta la pertiga, 6 el boton vale, 7 se sigue al objeto
+C 0x0023 A = los bits del salto
+D 0x0025 0x0028 h0025 Hueco
+L 0x0028 tipo_prueba rst 28: HL = 0xE034 y Z si la prueba es una carrera (bit 7 a cero)
+C 0x002B bit 7: prueba de campo
+D 0x002E 0x0030 h002E Hueco
+L 0x0030 byte_de_prueba rst 30: A = el byte que le toca a la prueba en la tabla HL. BC = la prueba
+C 0x0033 HL = tabla + prueba
+D 0x0036 0x0038 h0036 Hueco
+L 0x0038 interrupcion Vector del modo 1
+L 0x003B init La BIOS llama aqui con el cartucho visto en 0x4000 (por eso el volcado son los 16 KB dos veces)
+C 0x003C la pila, justo debajo de las variables de teclado
+C 0x003F calla los tres canales y pone a cero la RAM del sonido
+C 0x0042 63 vueltas de 256 mas la primera: los 16 KB de VRAM a cero
+C 0x0044 dato 0, direccion 0 y cuenta 256
+C 0x0049 la primera tanda pone la direccion
+C 0x004F otras 256
+C 0x0052 seis registros del VDP: SCREEN 2 con sprites de 16x16
+C 0x0055 modo, color del fondo y direcciones de nombres
+C 0x0058 y las de sprites
+C 0x005B borra 0xE000-0xE3FF
+C 0x0061 el cero del que tira el `ldir`
+C 0x0065 1.024 bytes
+C 0x0067 quita un aviso pendiente
+C 0x0069 espera al principio de un cuadro
+C 0x006B bit 7 del estado: ha empezado un cuadro
+C 0x006E cuanto cabe entre dos cuadros: a 60 Hz sobran mas de 256 vueltas y a 50 Hz menos
+C 0x0071 una vuelta de espera
+C 0x0074 cero: se ha acabado la espera
+C 0x0076 el aviso del cuadro siguiente
+C 0x0078 ha llegado antes el cuadro
+C 0x007B H = 0 si el MSX va a 50 Hz
+C 0x007C 0xE000: 0 = 50 Hz, y entonces se hacen cinco cuadros de juego cada cuatro interrupciones (0x0224)
+D 0x0082 0x008E registros_ini Registros del VDP al arrancar: 0, 1, 7, 2, 5 y 6 (valor, numero)
+F 0x0082 2
+L 0x008E portada Prueba 0: la pantalla del titulo y los menus. Tambien vuelve aqui la practica al pasar de la decima
+C 0x008E 712 bytes: de 0xE02F a 0xE2F6
+C 0x0094 letras, tribuna y graficos comunes
+C 0x0097 los dos atletas en su sitio
+C 0x009A cesped, calles y nombre de la prueba
+C 0x009D bit 0 la tribuna se mueve, bit 7 el logotipo pasa
+C 0x00A2 el logotipo empieza ya dentro de su recorrido
+C 0x00A7 0xE035
+C 0x00AA bit 3: modo menu
+C 0x00AC a donde se va al elegir: la prueba siguiente, o sea la 1
+C 0x00B2 las dos salidas llevan a la prueba siguiente
+C 0x00B5 en la portada el bucle principal no hace nada propio (un `ret`)
+L 0x00BB empieza HL = la rutina del bucle principal para esta prueba (0xE2F2). Entra en el bucle
+C 0x00BE pila limpia: aqui se entra desde cualquier sitio
+C 0x00C1 prepara la tribuna
+C 0x00C4 y la manda a la pantalla
+C 0x00C7 enciende la imagen
+L 0x00CA bucle_principal Lo que no cabe en la interrupcion: reglas de la prueba, relojes, menus y puntos
+C 0x00CA entre vuelta y vuelta puede entrar el cuadro
+C 0x00CB la rutina de la prueba
+C 0x00CE `call (hl)`
+C 0x00D1 a que velocidad pasa la tribuna
+C 0x00D4 relojes que han llegado a cero
+C 0x00D7 RETURN, SELECT, 1 y 2
+C 0x00DA la salida del atleta
+C 0x00DD si se ha acabado el intento
+C 0x00E0 baja los puntos en las carreras y mide la distancia en las demas
+C 0x00E3 pausa, STOP y descanso de la pantalla
+L 0x00E8 mira_fin_intento Cuando nadie corre y ya se ha escrito el rotulo: intento siguiente, liston mas alto o prueba acabada
+C 0x00E9 bit 0: habia intento
+C 0x00EC queda alguien corriendo o algo en el aire
+C 0x00EF MISSED o SCRATCH por escribir
+C 0x00F2 bits 4 y 5
+C 0x00F5 el intento se da por cerrado
+C 0x00F7 carreras: con una vez basta
+C 0x00FA turnos gastados (0xE2DE): seis, tres por jugador
+C 0x00FD el tercero del jugador 1
+C 0x0104 ha pasado el liston
+C 0x0108 fuera el jugador 1
+C 0x010A ya no tiene mas intentos
+C 0x010C el tercero del jugador 2
+C 0x0110 ha pasado el liston
+C 0x0114 fuera el jugador 2
+C 0x0116 quien sigue: bit 2 el jugador 1, bit 3 el 2
+C 0x0119 nadie: prueba acabada
+C 0x011C bits 0 y 1: quien ha pasado ya esta altura
+C 0x011D se ponen a la altura de los bits 2 y 3
+C 0x0122 a alguno de los que siguen le falta
+C 0x0124 todos la han pasado: los turnos vuelven a cero
+C 0x0127 nadie ha pasado la altura nueva
+C 0x012B sube el liston
+C 0x012E y su numero sirve para la altura, los puntos y los dibujos
+C 0x012F seis segundos y el intento siguiente
+C 0x0131 0xE04C cuenta segundos
+L 0x0135 prueba_acabada Fin de la prueba: a la siguiente en 8 segundos, o espera si es practica
+C 0x0138 bit 0: prueba acabada
+C 0x013A 0xE2F7: 0 competicion, otro valor practica
+C 0x013D distinto de cero: practica
+C 0x0141 1500 m es la ultima
+C 0x0143 no lo es
+C 0x0145 decatlon acabado: GAME OVER y espera a RETURN o SELECT
+L 0x0148 siguiente_en_8 Pone el reloj que pasa a la prueba siguiente
+L 0x014E espera_practica Practica: se queda hasta que se pulse RETURN o SELECT
+C 0x014E el bit 6 no lo mira nadie
+B 0x0151 ===== CAMBIO DE PRUEBA =====
+L 0x0151 prueba_siguiente Pasa a la prueba siguiente. Se llega con la direccion guardada en 0xE2F9 o 0xE2FB
+C 0x0151 desde ahora, "repetir" es repetir esta
+C 0x0154 0xE2F9
+C 0x0157 0xE2F6
+C 0x015A la siguiente
+C 0x015C tras la decima
+C 0x0160 vuelta a la portada
+C 0x0165 bit 7 de 0xE02E: la portada pregunta directamente GAME OR PRACTICE
+L 0x016A monta_prueba Pone en marcha la prueba de 0xE2F6 con sus tres intentos
+C 0x016D el logotipo, en su primera postura
+C 0x0171 cuantos jugadores
+C 0x0174 bit 2: solo el jugador 1
+C 0x0178 bits 2 y 3: los dos
+L 0x017D monta_intento Prepara un intento: decorado, atletas, tablas de puntos y ritmo de la prueba
+C 0x017D lo que solo tiene esta prueba
+C 0x0180 pantalla y rotulos
+C 0x0183 el intento siguiente vuelve aqui
+C 0x0186 ATTEMPT y numero de jugador
+C 0x0189 puntos de partida, o lo que se suma
+C 0x018C la palabra de la prueba
+C 0x018D 0xE2CA: los puntos
+C 0x0190 los atletas, con su guion
+C 0x0193 puntos que se pierden por cuadro
+C 0x0196 la segunda palabra
+C 0x0197 0xE2BC
+C 0x019A cuanto cuesta avanzar
+C 0x019D el byte de la prueba
+C 0x019E 0xE2C2: divide la velocidad
+C 0x01A1 HL = la rutina del bucle principal
+C 0x01A4 a jugar
+L 0x01A7 prepara_tribuna Monta en 0xE050 las seis filas de la tribuna con el desplazamiento de 0xE2BB
+C 0x01AA bit 6: ya hay una lista sin enviar
+C 0x01AE 0xE2BB: desplazamiento, en puntos
+C 0x01B2 los puntos sueltos: cual de los ocho juegos de dibujos ya corridos
+C 0x01B4 de 1 a 8 vueltas
+C 0x01B8 24 caracteres por juego
+C 0x01BC E = el primer caracter
+C 0x01BD y las casillas enteras, de cuatro en cuatro
+C 0x01C1 0 a 3
+C 0x01C4 0, 3, 2, 1: por donde se empieza la fila
+C 0x01C7 tabla de 0x01F0
+C 0x01C9 los siete nombres de cada fila
+C 0x01CC HL = la primera fila, empezando por la columna que toca
+C 0x01CD C = el juego de dibujos
+C 0x01D1 seis filas
+C 0x01D4 ocho veces
+C 0x01D7 los mismos cuatro caracteres
+C 0x01D9 vuelve a leer los mismos cuatro
+C 0x01DC el dibujo ya corrido
+C 0x01DD al buffer
+C 0x01E1 otra vez desde el principio
+C 0x01E3 ocho grupos de cuatro: 32 columnas
+C 0x01E8 la fila siguiente de la tabla
+C 0x01EA otra fila
+C 0x01ED lista para enviar
+D 0x01F0 0x01F4 columnas_tribuna Por que columna empieza la tribuna segun los bits 3 y 4 del desplazamiento
+F 0x01F0 4
+L 0x01F4 int_cuadro La interrupcion entera: guarda los registros, hace el cuadro y los deja como estaban
+C 0x01F4 guarda los registros uno a uno
+C 0x01F9 tambien los registros alternativos
+C 0x01FE y los indices
+C 0x0202 0xE2B9: cuantas interrupciones hay sin atender
+C 0x0207 si ya se estaba haciendo un cuadro, solo se apunta
+C 0x0208 el cuadro de fuera los atendera
+L 0x020A hace_cuadro Un cuadro del juego. Se repite si han llegado mas interrupciones mientras tanto
+C 0x020A carrera o prueba de campo: el bit 0 lo tienen salto de altura y pertiga
+C 0x020E en esas dos no se dejan entrar interrupciones durante el cuadro
+C 0x0210 borra el aviso del VDP
+C 0x0212 las demas pruebas dejan que entren
+C 0x0213 la pantalla y los atletas
+C 0x0216 los relojes
+C 0x0219 el sonido
+C 0x021F bit 1: de momento, el juego va con retraso
+C 0x0221 60 Hz
+C 0x0224 distinto de cero: 60 Hz
+C 0x0225 a 60 Hz no hay nada que compensar
+C 0x0227 a 50 Hz
+C 0x022C el quinto cuadro de juego
+C 0x0230 vuelve a contar
+C 0x0232 y se hace otro en la misma interrupcion, que tambien cuenta: cinco por cada cuatro, 62,5 por segundo
+C 0x0234 una interrupcion atendida
+C 0x0238 habian llegado mas
+C 0x023D al dia: la tribuna se puede enviar
+C 0x023F sin interrupciones mientras lee las teclas
+C 0x0240 lee teclado y mandos
+C 0x0245 fuera del cuadro ya pueden entrar
+C 0x0246 devuelve todos los registros
+C 0x024A el juego alternativo
+C 0x024F y el de siempre
+L 0x0255 rutina_bucle HL = la rutina del bucle principal de esta prueba (tabla 0x027C)
+C 0x0258 BC = la prueba
+C 0x025B dos bytes por prueba
+C 0x025E la direccion de la rutina
+L 0x0261 no_hace_nada 100, 400 y 1500 metros no tienen reglas propias
+L 0x0262 rutina_interrupcion Salta a la rutina de la prueba que corre dentro de la interrupcion (tabla 0x0268)
+C 0x0265 con la prueba como indice
+D 0x0268 0x027C tabla_interrupcion Lo que hace la interrupcion en cada prueba, de la 0 a la 9 (la 10 es la primera entrada de la tabla siguiente)
+F 0x0268 w1
+D 0x027C 0x0292 tabla_bucle Lo que hace el bucle principal en cada prueba, de la 0 a la 10
+F 0x027C w1
+B 0x0292 ===== LANZAMIENTOS: PESO, DISCO Y JABALINA =====
+L 0x0292 lanza_bucle Bucle principal de los lanzamientos: el objeto no pasa de la columna 0xA6 y desde ahi se mueve el suelo
+C 0x0294 en marcha y ya lanzado
+C 0x0297 aun no hay nada volando
+C 0x0298 X del objeto
+C 0x029B 0xA6
+C 0x029E velocidad horizontal a cero
+C 0x02A2 se queda en la columna 0xA6: lo que se mueve es la pista
+L 0x02A7 en_marcha_y_saltado Z si no toca mirar nada: (0xE032 y B) = 0 o el atleta aun no ha saltado o lanzado
+C 0x02A7 0xE032
+C 0x02AA IX = el atleta que tiene el turno
+C 0x02AD 0xE033
+C 0x02B0 Z si aun no ha saltado
+L 0x02B1 lanza_boton Interrupcion de los lanzamientos: al pulsar el boton suelta el objeto con la velocidad que lleve
+C 0x02B1 A distinto de cero: boton valido
+C 0x02B5 vale y ya no hay marcha atras
+C 0x02B8 bit 0: el atleta puede salirse por la izquierda
+C 0x02BC avance por cuadro, en 1/256 de punto
+C 0x02BF menos uno
+C 0x02C4 y como mucho tres
+C 0x02C6 cabe
+C 0x02CB velocidad horizontal del objeto
+C 0x02D2 bit 5 de 0xE034: el suelo ya no va a un octavo
+C 0x02D5 0xE033 bit 7: las marcas del suelo siguen al objeto
+C 0x02D7 bit 7: a partir de ahora la X de las marcas es la del objeto
+C 0x02D8 0xE032 bits 2 y 1
+C 0x02DA bit 1: hay rayas en el suelo
+C 0x02DF la tribuna se mueve
+C 0x02E1 altura del atleta
+C 0x02E4 Y del objeto
+C 0x02E7 bit 7
+C 0x02E9 bit 7 del color: los sprites, 32 puntos a la izquierda para poder salir de la pantalla
+C 0x02EC jabalina, peso y disco se ven volar arriba
+C 0x02F2 borra los nombres de la jabalina en la mano: tres ceros
+C 0x02F8 la prueba
+C 0x02F9 peso
+C 0x02FB ocho bytes por lanzamiento
+C 0x02FE el peso usa los ocho primeros
+C 0x0300 disco
+C 0x0302 los ocho del disco
+C 0x0305 jabalina: dos sprites
+C 0x0309 los ocho de la jabalina
+C 0x030B sus cinco posturas en el aire
+C 0x030E su cabecera
+C 0x0314 bit 4 de 0xE030: rotulo de la jabalina
+C 0x0317 y el suelo pasa mas deprisa
+C 0x0319 divisor 21 en vez de 44
+C 0x031C gravedad
+C 0x031D ix+93
+C 0x0322 velocidad vertical, byte bajo
+C 0x0327 y alto
+C 0x032A HL por dentro del tiro
+C 0x032B la linea desde la que se mide
+C 0x032E la palabra de la prueba
+C 0x0332 lo recorrido
+C 0x0336 lo que falta para la linea
+C 0x033B ajuste de cada lanzamiento
+C 0x033C mas 16
+C 0x033E y cambiado de signo
+C 0x0340 para dibujar el final del vuelo en su sitio
+C 0x0344 de la mano del atleta al objeto
+C 0x0346 en 256avos
+C 0x0348 la suma se hace con la rutina de avanzar
+C 0x0349 X del objeto
+C 0x034C ix+66
+C 0x0350 lo recorrido se cuenta desde el objeto
+C 0x0353 HL, otra vez en el tiro
+C 0x0354 cuadros de vuelo
+C 0x0357 bit 7: hay objeto
+C 0x035C el octavo byte
+C 0x035D el atleta pasa a la postura de despues del tiro
+D 0x0360 0x0378 tiros Peso, disco y jabalina: gravedad, velocidad vertical (2), ajuste, separacion de la mano, cuadros de vuelo, 1 = 256 mas y postura final
+F 0x0360 8
+D 0x0378 0x037D jabalina_vuelo Cinco posturas: cuantas, donde estan y en que cuadro entra cada una
+F 0x0378 1,w2
+D 0x037D 0x0382 jabalina_posturas Los dibujos de la jabalina, de caer a subir
+F 0x037D 5
+D 0x0382 0x0387 jabalina_cuadros Cuadros que faltan para clavarse cuando cambia de dibujo
+F 0x0382 5
+B 0x0387 ===== SALTOS: LONGITUD, ALTURA Y PERTIGA =====
+L 0x0387 salta_bucle Bucle principal de los saltos: mira si se pasa el liston y elige la postura
+C 0x0389 en marcha y ya ha saltado
+C 0x038D el atleta esta en el aire
+C 0x0392 la prueba
+C 0x0393 longitud: no hay liston
+C 0x0395 longitud: directamente a la postura
+C 0x0397 pertiga
+C 0x0399 altura: postura 8, X 0x84, Y 0x4D
+C 0x03A0 pertiga: postura 10, X 0x60, Y 0x3B
+C 0x03A5 el liston ya esta en su sitio
+C 0x03A9 el liston aun viene de camino
+C 0x03AB 0xE2BA: por donde va la pertiga
+C 0x03AF ya esta subiendo
+C 0x03B1 borra el atleta corriendo con la pertiga
+C 0x03B4 bit 5: la pertiga clavada
+C 0x03B6 los mandos de carrera dejan de contar
+C 0x03B9 bits 0 y 1 de 0xE039
+C 0x03BB la carrera y la bajada, acabadas
+C 0x03BE bits 1 y 3 de 0xE2C3
+C 0x03C0 el suelo se para
+C 0x03C3 primera postura colgado de la pertiga
+C 0x03C9 la postura que toca sobre el liston
+C 0x03CC la X
+C 0x03CF ha caido antes de llegar: nulo
+C 0x03D2 bit 3: ya se ha mirado
+C 0x03DB todavia no ha llegado al liston
+C 0x03DE desde aqui ya esta decidido
+C 0x03E2 0xE2D7: el liston, de 0 en adelante
+C 0x03E5 E, para la tabla
+C 0x03E6 cada altura, un punto mas arriba en la pantalla
+C 0x03E7 Y del atleta: si no cabe por encima
+C 0x03EA nulo
+C 0x03EF la pertiga no pide velocidad
+C 0x03F3 en altura hace falta ademas haber llegado corriendo
+C 0x03F7 la velocidad con la que ha saltado
+C 0x03FA la velocidad minima de esta altura
+C 0x03FD la postura de pasar el liston
+C 0x0401 la de la pertiga
+C 0x0406 si no es la que toca, nulo
+L 0x0408 postura_en_el_aire Cambia a la postura que toca y coloca los sprites segun ella
+C 0x0408 Z si ya la tenia
+C 0x040C bit 7: es una postura colgado de la pertiga
+C 0x0411 desplazamiento de los sprites
+C 0x0412 0xE2D6
+L 0x0416 derriba El liston cae: sonido y nulo
+C 0x0417 bit 3: aun era valido
+C 0x041A 0xE031
+C 0x041C bit 3: borrar el liston
+C 0x0420 sonido 7
+L 0x0423 nulo Marca el intento como no valido y pide MISSED
+C 0x0426 0xE036
+C 0x042F jugador 2
+C 0x0431 nunca se cumple: sigue y marca tambien al jugador 1. No se nota, los dos bits escriben lo mismo
+C 0x0432 jugador 1
+D 0x0435 0x043C altura_velocidad Velocidad minima al saltar para cada altura. La maxima posible es 0x7E: con 0x7F, 2,40 m no se pasa nunca
+F 0x0435 7
+L 0x043C salta_boton Interrupcion de longitud y altura: al pulsar el boton, salta
+C 0x043F sin boton no hay salto
+C 0x0440 0xE033: vale y ya ha saltado
+C 0x0443 hasta que se demuestre lo contrario, vale
+C 0x0448 los datos de la altura
+C 0x044C salto de altura
+C 0x0450 longitud: los ocho bytes siguientes
+C 0x0451 avance por cuadro
+C 0x0456 como mucho 3
+C 0x045D velocidad horizontal: la de la carrera
+C 0x0463 bit 1: el dibujo no cambia solo
+L 0x0467 arranca_salto Copia los datos del salto de la tabla HL: ritmo, gravedad, duracion, velocidad vertical y posturas
+C 0x0467 la postura de ahora
+C 0x046A se guarda aparte, para saber si cambia
+C 0x046E cuanto divide la velocidad de aqui en adelante
+C 0x0472 el siguiente
+C 0x0473 gravedad
+C 0x0476 duracion
+C 0x0479 la velocidad de despegue
+C 0x047D velocidad vertical
+C 0x0483 donde estan sus posturas
+C 0x0487 las posturas
+L 0x0488 copia_posturas Copia la cabecera de cinco bytes de una lista de posturas a 0xE2C4
+C 0x048E cinco bytes: cuantas, que y cuando
+L 0x0492 pone_duracion Cuadros de vuelo (0xE2B1) y las marcas de 0xE039: con el segundo byte a 1, 256 cuadros mas
+C 0x0494 0xE2B1
+C 0x049C bits 1, 2 y 3
+C 0x049E bits 1 y 2
+C 0x04A0 0xE039
+D 0x04A4 0x04B4 saltos Altura y longitud: ritmo, gravedad, cuadros en el aire, 1 = 256 mas, velocidad vertical y posturas
+F 0x04A4 4,w2
+D 0x04B4 0x04B9 posturas_longitud Tres posturas en el salto de longitud
+F 0x04B4 1,w2
+D 0x04B9 0x04BE posturas_altura Tres posturas en el salto de altura
+F 0x04B9 1,w2
+D 0x04BE 0x04C1 posturas_longitud_n Que postura
+F 0x04BE 3
+D 0x04C1 0x04C4 posturas_altura_n Que postura: el bit 7 dice que mueve los sprites
+F 0x04C1 3
+D 0x04C4 0x04C7 posturas_longitud_t En que cuadro
+F 0x04C4 3
+D 0x04C7 0x04CA posturas_altura_t En que cuadro
+F 0x04C7 3
+B 0x04CA ===== 110 METROS VALLAS =====
+L 0x04CA vallas_bucle Bucle principal de las vallas: mira si los atletas tropiezan
+C 0x04CA 0xE046: cuadros sin poder correr del jugador 1
+C 0x04D6 0xE047: los del jugador 2
+C 0x04DF con un jugador, el atleta 2 salta solo
+L 0x04E4 mira_valla Tropiezo: la valla esta a menos de 24 puntos y el atleta no va por el aire
+C 0x04E4 bit 7: hay valla
+C 0x04E8 en esta calle no hay valla
+C 0x04E9 X de la valla
+C 0x04EC menos la del atleta
+C 0x04EF lejos
+C 0x04F3 bit 2: esta valla ya se ha mirado
+C 0x04F8 postura 11: saltando la valla
+C 0x04FB la va a pasar bien
+C 0x04FE solo se mira una vez
+C 0x0502 40 cuadros sin poder acelerar
+C 0x0504 bit 3: la valla cae
+L 0x0509 valla_lejos Lista para mirar la valla siguiente
+C 0x0509 bit 2
+L 0x050E ordenador_salta El rival del ordenador salta cuando tiene la valla a menos de 40 puntos
+C 0x050E X de la valla
+C 0x0511 lo que falta
+C 0x0514 40 puntos
+C 0x0517 postura de salto
+C 0x0519 ya estaba saltando
+C 0x051D salta
+L 0x0520 vallas_boton Interrupcion de las vallas: boton de cada jugador
+C 0x0520 60 cuadros entre salto y salto
+C 0x0523 aun no han pasado
+C 0x0526 boton del jugador 1
+C 0x0529 no lo ha pulsado
+C 0x0531 lo mismo para el jugador 2
+C 0x0535 el del 2 tampoco puede
+C 0x0539 no lo ha pulsado
+L 0x053D salta_valla Pone la postura de salto. HL = 0xE046 o 0xE047
+C 0x053D cinco cuadros sin acelerar
+C 0x053F del contador de castigo al de espera entre saltos
+C 0x0541 y 60 sin poder saltar otra vez (0xE048 o 0xE049)
+C 0x0543 postura 11
+B 0x0548 ===== PERTIGA: EL BOTON =====
+L 0x0548 boton_suelto Sin boton: si la pertiga ya esta en marcha, se podra soltar
+C 0x0549 aun no ha empezado
+C 0x054C bit 2: el boton se ha soltado
+L 0x054F pertiga_boton Interrupcion de la pertiga: el primer boton la clava y el segundo la suelta
+C 0x0552 turno del jugador 2
+C 0x0557 no lo pulsa
+C 0x055B lo mismo con su mando
+C 0x0560 deja de correr
+C 0x0563 el boton sigue valiendo
+C 0x0565 por donde va la pertiga
+C 0x0569 aun no la ha clavado
+C 0x056B antes del noveno paso no se puede soltar
+C 0x056D aun no
+C 0x056E hace falta haber levantado el boton
+C 0x0570 no lo habia soltado
+C 0x0571 bit 5: que la suelte
+L 0x0574 clava_pertiga Baja la pertiga y corre con ella hasta el cajetin
+C 0x0577 bit 1: se acaba la carrera
+C 0x0579 ya estaba bajada
+C 0x057C bit 7: ahora se pierde el doble de velocidad por cuadro
+C 0x0581 bit 6: dibuja la pertiga al frente
+C 0x0583 postura 23: corre con la pertiga bajada
+C 0x0588 y empieza a correr con ella
+L 0x058B cambia_postura Pone la postura de 0xE296 si no es la que ya tenia
+C 0x058F sin el bit 7
+C 0x0591 la ultima pedida
+C 0x0594 ya esta en ella
+C 0x0595 y vuelve a cambiar de dibujo
+L 0x0599 pone_postura Empieza la postura A
+C 0x0599 bit 0: desde el primer dibujo
+C 0x059D la que se ha pedido
+C 0x05A0 bit 5: hay una esperando
+C 0x05A4 sin esperar al dibujo de ahora
+B 0x05A9 ===== LA SALIDA =====
+L 0x05A9 cuenta_atras READY, SET y GO en las carreras. Lo llama el reloj 0xE044
+C 0x05AC bit 2: escribir la palabra que toca
+C 0x05AE 0xE2B3: por que palabra va
+C 0x05B1 1, 2, 3 o 4
+C 0x05B3 la cuarta es el rotulo en blanco
+C 0x05B6 GO
+C 0x05B8 un segundo entre palabra y palabra
+C 0x05BC medio, y se borra GO
+C 0x05BE 0xE044: cuadros hasta la siguiente
+C 0x05C1 READY y SET: a esperar
+C 0x05C2 el disparo de salida: sonido 5
+C 0x05C4 sonido pedido 6
+C 0x05C8 B = el tipo de la prueba
+C 0x05C9 a correr
+L 0x05CB mira_salida Pruebas de campo: el intento empieza cuando el jugador mueve el mando
+C 0x05CC bit 7: se espera la salida
+C 0x05CD no se espera a nadie
+C 0x05D0 el campo va por turnos
+C 0x05D2 si alguna carrera esperase asi, valdria cualquiera de los dos
+C 0x05D5 un jugador
+C 0x05D8 un solo jugador
+L 0x05D9 mando_2 El mando del jugador 2
+C 0x05DC cualquier direccion
+C 0x05DE no se mueve
+L 0x05E1 turno_mando El mando del que tiene el turno
+L 0x05E6 mando_1 El mando del jugador 1
+C 0x05E9 los cuatro sentidos
+L 0x05EC sale_uno Sale solo el atleta del turno
+C 0x05EC jugador 1: crono y carrera
+C 0x05EF mira de quien es el turno
+C 0x05F4 jugador 2
+C 0x05F7 siempre en las pruebas de campo
+L 0x05FB sale_todos Salen los dos a la vez
+C 0x05FB crono y carrera de los dos
+L 0x05FE echa_a_andar Marca quien corre, da la velocidad inicial y pone el reloj en marcha
+C 0x05FF ya no se espera la salida
+C 0x0602 y se queda lo que hubiera
+C 0x0603 velocidad inicial 10
+C 0x0608 los dos
+C 0x060B marcas en el suelo
+C 0x060D siempre: todas las pruebas llevan rayas
+C 0x0614 bit 5 de 0xE02E
+C 0x0616 peso y disco: se gira en el sitio
+C 0x0618 no se avanza por la pista
+C 0x061B bit 0 de 0xE02F: la tribuna pasa
+C 0x0621 E: quien cuenta velocidad y quien crono
+C 0x0622 0xE038
+C 0x0623 las carreras llevan crono
+C 0x0627 la primera decima
+C 0x0629 0xE043: un cuadro
+C 0x062C crono del jugador 1
+C 0x062E y del 2
+C 0x0630 vallas, peso, disco y pertiga
+C 0x0632 las cuatro que no dejan pulsar desde el principio
+C 0x0635 en las demas el boton vale desde el principio
+C 0x0637 el tipo, para luego
+C 0x0638 la postura de salida de cada prueba
+C 0x063D la postura, para los dos
+C 0x063E jugador 1
+C 0x0646 jugador 2
+L 0x064D pinta_cronos Escribe los cronos o los borra segun 0xE2B2
+C 0x064D bits 0 y 1
+C 0x0650 bit 0: el del jugador 1
+C 0x0652 el del 1
+C 0x0656 bit 1: el del 2
+C 0x0657 el del 2
+D 0x065B 0x0666 postura_salida Con que postura arranca cada prueba, de la portada a los 1500 m
+F 0x065B 11
+L 0x0666 sale_atleta Le pone la postura A al atleta IX
+C 0x0666 vallas, peso, disco y pertiga: el paso va por tiempo
+C 0x066A en las demas, por distancia: un dibujo cada ocho puntos de suelo
+B 0x0671 ===== LO QUE HACE CADA CUADRO =====
+L 0x0671 cuadro Pantalla y movimiento. Los cuadros pares son cortos y los impares hacen lo que da menos prisa
+C 0x0674 el contador de cuadros del segundo: par o impar
+C 0x0677 par: la tribuna solo si iba retrasada
+C 0x0679 solo la manda si se quedo pendiente
+C 0x067C atleta 2 a la VRAM
+C 0x067F marcas, liston y rotulos pendientes
+C 0x0682 vallas o el objeto lanzado
+C 0x0685 atleta 1 a la VRAM
+C 0x0688 las reglas de la prueba que van con el cuadro
+C 0x068B la tribuna siguiente
+C 0x068E el resto es comun
+L 0x0690 cuadro_impar Lo que solo se hace un cuadro si y otro no
+C 0x0692 impar: la tribuna siempre
+C 0x06A1 mensajes
+C 0x06A4 puntos
+C 0x06A7 pertiga, salida y colchoneta
+C 0x06AA el logotipo de la portada
+C 0x06AD el rival del ordenador mueve su mando
+L 0x06B0 resto_cuadro Lo comun a los dos
+C 0x06B0 cronos y barras de velocidad
+C 0x06B3 las centesimas del crono
+C 0x06B6 avanzan los atletas
+C 0x06B9 el reloj del vuelo
+C 0x06BC posturas de los atletas
+C 0x06BF las marcas del suelo que van llegando
+C 0x06C2 y donde se dibujan
+C 0x06C5 las vallas o el vuelo del objeto
+C 0x06C9 alguien sigue en marcha
+C 0x06CD 0xE2AF: cuadros que el bucle principal tiene que descontar de los puntos
+C 0x06D0 uno mas
+C 0x06D1 el liston, si ya se ve
+C 0x06D4 las barras de velocidad
+C 0x06D7 lanza el sonido pedido
+C 0x06DA los carteles de los metros
+L 0x06DD rival Con un solo jugador, el atleta 2 lo lleva el ordenador en las carreras
+C 0x06DE prueba de campo
+C 0x06E2 hay dos jugadores
+C 0x06E3 la velocidad a la que quiere ir en esta prueba
+C 0x06E6 A = lo que quiere
+C 0x06EB parado: aun no han dado la salida
+C 0x06EC aun no se ha movido
+C 0x06EE 0xE2B8: su velocidad de ahora
+C 0x06F2 mas que la de crucero
+C 0x06F3 ya la tiene
+C 0x06F5 cuatro mas por vuelta hasta llegar
+C 0x06F7 0xE2B8 no baja: solo decide cuanto acelera al principio
+C 0x06F8 contra la de verdad
+C 0x06F9 va bastante deprisa
+C 0x06FA si no, cambia de izquierda a soltado
+C 0x06FE como si moviera el mando
+L 0x0702 reloj_vuelo Descuenta los cuadros de vuelo y cambia la postura cuando toca. Al acabar, a tierra
+C 0x0705 bit 0: ya ha caido
+C 0x0708 0xE2B1
+C 0x070C a cero
+C 0x070F bit 3: quedan otros 256
+C 0x0711 y no habia mas
+C 0x0712 gasta los 256 de propina
+C 0x0716 aun en el aire
+C 0x0718 al cero, si no quedan 256 mas, cae
+C 0x071A se acabo
+C 0x071C bit 2: hay posturas que cambiar
+C 0x071E no
+C 0x071F cuantas
+C 0x0723 ninguna
+C 0x0727 los cuadros en que cambian
+C 0x072A alguno es el de ahora
+C 0x072D ninguno es
+C 0x072E y la postura que le toca
+C 0x0731 las posturas van al reves que los tiempos, por como acaba el `cpir`
+C 0x0733 0xE296
+L 0x0737 cae El salto o el lanzamiento ha terminado
+C 0x0737 0xE032
+C 0x0738 0xE032 bit 2: nada en el aire
+C 0x073A 0xE031
+C 0x073B 0xE031 bit 0: ha caido
+C 0x073D 0xE02E
+C 0x0740 bit 5
+C 0x0745 bit 5 del atleta 1: su guion puede seguir
+C 0x074A y el del 2
+C 0x074D solo los lanzamientos
+C 0x0750 sonido 4: el objeto toca el suelo
+C 0x0752 pide el sonido
+L 0x0756 pasa_de Compara lo recorrido con el valor de la tabla HL para esta prueba. Acarreo si aun no ha llegado
+C 0x0756 HL = lo que dice la tabla
+C 0x0757 y ahora DE
+C 0x0758 lo recorrido, en puntos
+L 0x0761 lee_carrera Convierte los movimientos del mando en velocidad y prepara las barras
+C 0x0764 bit 5: cuenta la carrera del jugador 2
+C 0x0766 no toca
+C 0x0768 bit 1: su barra aun no se ha pintado
+C 0x076A la anterior aun no se ha pintado
+C 0x076D 0xE29D: como tenia el mando la ultima vez
+C 0x0774 0xE047: castigo
+C 0x0777 A = 0 y Z si no ha movido
+C 0x077A atleta 2
+C 0x077E nueva velocidad
+C 0x0781 la barra en caracteres
+C 0x0784 llena y a medias, en el color de cada jugador
+C 0x078A en las carreras, a la derecha
+C 0x0790 en las de campo, en el mismo sitio que la del 1
+C 0x0793 mas las casillas llenas
+C 0x0794 por donde acaba
+C 0x0798 lista para pintar
+C 0x079A lo mismo para el jugador 1
+C 0x079C no toca
+C 0x079D su barra aun esta pendiente
+C 0x07A0 0xE038
+C 0x07A1 0xE29B
+C 0x07A8 0xE046
+C 0x07AE atleta 1
+C 0x07B5 0xE110
+C 0x07B8 los caracteres azules: a medias y lleno
+C 0x07BE fila 20, columna 3
+C 0x07C5 lista
+L 0x07C9 mira_mando NZ si el mando ha cambiado a izquierda, derecha o las dos. Vale con dar siempre a la misma y soltar
+C 0x07C9 A = cuadros de castigo por una valla
+C 0x07CD izquierda y derecha
+C 0x07CF como estaba
+C 0x07D0 lo guarda siempre
+C 0x07D2 igual: no cuenta
+C 0x07D4 soltar tampoco cuenta
+C 0x07D5 NZ salvo que lo haya soltado
+L 0x07D6 castigado No puede acelerar
+L 0x07D8 cambia_velocidad Suma o resta velocidad al atleta IX. Entra NZ si ha dado un paso
+C 0x07D8 B = la velocidad
+C 0x07DB no ha movido
+C 0x07DD cuanto mas deprisa va, menos gana
+C 0x07E0 (135 - velocidad) / 8
+C 0x07E5 y como mucho 10
+C 0x07EB la suma
+C 0x07EC tope: 126
+C 0x07F0 ahi se queda
+C 0x07F2 velocidad
+L 0x07F6 frena Sin mover el mando se pierde velocidad
+C 0x07F7 por debajo de 10 ya no baja
+C 0x07F9 ya va al minimo
+C 0x07FA el bit 7, al acarreo
+C 0x07FD bit 7 de 0xE039: la pertiga esta bajada
+C 0x07FE uno por cuadro
+C 0x0802 o dos
+C 0x0803 bit 4: la parte larga de los 1500 m
+C 0x0807 lo normal: resta en cada cuadro
+C 0x0809 ahi solo uno de cada siete
+C 0x080A el destino cae en medio del `jp` de abajo: ejecuta su 07 (`rlca`), que no molesta porque sigue un `xor a`
+C 0x080D otros siete
+C 0x0812 no pierde
+C 0x0813 suma cero
+L 0x0815 barra Pasa la velocidad A a tres caracteres de barra. BC = casillas llenas
+C 0x0816 un cuarto menos
+C 0x0818 un cuarto
+C 0x081A tres cuartos: 96 puntos de barra
+C 0x081B B = la longitud de la barra
+C 0x081C cada casilla, ocho puntos
+C 0x0821 una mas, para el hueco
+C 0x0823 vacia del todo
+C 0x0824 vacia
+C 0x0828 la primera, con color
+C 0x0829 segundo caracter
+C 0x082B la parte suelta
+C 0x082D en blanco
+C 0x082F justa: sin resto
+C 0x0831 uno de los ocho caracteres a medias
+C 0x0832 segun el color del jugador
+C 0x0835 y la que queda detras se borra
+C 0x0836 tercero
+C 0x0837 en la ultima casilla no hay detras
+C 0x0839 en blanco
+C 0x083C el remate de la barra
+B 0x083F ===== LO QUE SE MANDA A LA VRAM =====
+L 0x083F pinta_marca_2 La marca del suelo del atleta 2
+C 0x083F bit 1 de 0xE030
+C 0x0841 las cuatro filas montadas por 0x21DB
+L 0x0846 pinta_marca_1 La marca del suelo del atleta 1
+L 0x084B pinta_marca Cuatro filas de cuatro caracteres, cada una en su direccion: la linea va en diagonal
+C 0x084D quedan B filas
+C 0x084E direccion de la fila
+C 0x0850 ya esta la direccion
+C 0x0855 sus cuatro caracteres
+L 0x085C pinta_pendiente Dibuja lo que pidan los bits de 0xE030, uno detras de otro
+C 0x085F el bit 7 no pide nada
+C 0x0862 nada que dibujar
+C 0x0863 cada rutina vuelve aqui por si queda otro
+C 0x0866 como si hubiera sido un `call`
+C 0x0868 bit 0: raya del 1
+C 0x086B bit 1: raya del 2
+C 0x086E bit 2: colchoneta
+C 0x0871 bit 3: liston
+C 0x0874 bit 4: jabalina en la mano
+C 0x0877 bit 5: vaciar los caracteres de la pertiga
+C 0x0879 bit 6: hacer sitio a las puntuaciones
+C 0x087B ya se hizo
+C 0x087E solo una vez por pantalla
+C 0x0880 tres filas de 24 casillas
+C 0x0883 fila 1, columna 4
+C 0x0887 en blanco
+L 0x088A limpia_pertiga Vacia los caracteres 0xC0-0xFF de los dos tercios de abajo, donde se dibuja la pertiga
+C 0x0892 el tercio de abajo
+C 0x0898 y sus colores
+L 0x08A1 colorea_pertiga Los colores de 64 caracteres
+C 0x08A1 40 caracteres de un color y 24 de otro
+L 0x08A7 jabalina_en_la_mano Pinta o borra los tres caracteres de la jabalina que lleva el atleta
+C 0x08A9 fila 13, columna 3
+C 0x08AF fila 12, columna 5
+L 0x08B2 pinta_jabalina Tres caracteres en DE
+C 0x08B2 0xE2D3: los tres, o tres ceros
+L 0x08BB pinta_colchoneta La colchoneta, tres filas de siete
+C 0x08BD la plantilla de la colchoneta
+C 0x08C1 donde toca
+C 0x08CC cesped
+L 0x08D3 pinta_liston El liston y sus postes, nueve filas de tres
+C 0x08D5 la del liston
+C 0x08D9 donde toca
+C 0x08E4 cielo, borde y cesped
+C 0x08E9 solo seis filas: las de abajo las tapa la colchoneta
+L 0x08EB borra_detras Vacia la columna que queda a la derecha al avanzar
+C 0x08EB el dibujo ya esta: ahora la columna de detras
+L 0x08EE llena_512 512 bytes a cero (B llega a cero)
+C 0x08EE B es cero al llegar: valor cero y 256 veces
+C 0x08F2 y otras 256
+D 0x08F5 0x08FD columna_fondo Lo que hay detras del liston, de arriba abajo: cielo, borde del cesped y cesped
+F 0x08F5 8
+L 0x08FD mensajes Escribe un mensaje de 0xE036 por cuadro, del bit 7 al 0
+C 0x0902 nada que decir
+C 0x0905 bit 7: cartel de los metros del atleta 2
+C 0x0908 bit 6: el del 1
+C 0x090B bits 5 y 4: MISSED
+C 0x0911 bit 3: SCRATCH del jugador 2
+C 0x0914 bit 2: SCRATCH del 1
+C 0x0917 bit 1: SELECT PLAYERS
+C 0x091A bit 0: SELECT GAME OR PRACTICE
+C 0x0920 dos lineas de 23 letras
+C 0x0927 SELECT PLAYERS
+C 0x092B dos lineas de 14
+C 0x092E al centro de la parte de abajo
+C 0x0934 bit 2
+C 0x0936 SCRATCH
+C 0x0939 donde ponia ATTEMPT
+L 0x0941 cartel_2 Dibuja en los sprites los metros del cartel del atleta 2
+C 0x0941 bit 7
+C 0x0943 metros en BCD: miles y centenas en H, decenas y unidades en L
+C 0x0946 las cifras altas, despues
+C 0x0947 las dos cifras de la izquierda
+C 0x094A primer sprite
+C 0x0950 y la otra mitad
+C 0x0952 y las dos de la derecha
+C 0x0955 segundo sprite
+L 0x095A cartel_1 Lo mismo para el atleta 1
+C 0x095A bit 6
+C 0x095C 0xE2BE
+C 0x0963 patrones del atleta 1
+C 0x0966 a la VRAM
+C 0x096B las dos de la izquierda
+L 0x0971 cartel_a_vram Los 32 bytes de un sprite
+C 0x0971 el buffer de 32 bytes
+L 0x0978 missed_1 Escribe MISSED
+C 0x0978 bit 5
+C 0x097C bit 4
+L 0x097E missed Escribe MISSED y vuelve
+C 0x0983 bit 3
+L 0x0987 dos_cifras_vacias Empieza un sprite de cifras vacio y pone las dos de A, sin ceros delante
+C 0x0988 I = 0: todavia no ha salido ninguna cifra
+C 0x098B HL = donde se monta
+C 0x098E 32 bytes
+C 0x0991 borra
+L 0x0995 dos_cifras Pone las dos cifras BCD de A
+C 0x0996 la de la izquierda
+C 0x0997 mitad izquierda del sprite
+C 0x099A primera cifra
+C 0x099D y la de la derecha
+C 0x09A1 mitad derecha
+L 0x09A4 una_cifra Copia el dibujo de la cifra si no es un cero de los de delante
+C 0x09A4 la cifra, por ocho
+C 0x09A7 no es cero
+C 0x09A9 ya habia salido alguna
+C 0x09AC cero de los de delante: en blanco
+C 0x09AD desde aqui salen todas
+C 0x09AF letras negras sobre blanco
+C 0x09B2 ocho bytes por cifra
+C 0x09B5 a su sitio
+L 0x09B8 centesimas La ultima cifra del crono, de 0xE2CF
+C 0x09BB cuatro giros: la mitad alta
+C 0x09BF una cifra
+L 0x09C2 mueve_centesimas La ultima cifra del crono no se cuenta: da vueltas 1, 3, 4, 6, 8, 9 y vuelve a 0 con cada decima
+C 0x09C2 bits 7 y 6: que cronos corren
+C 0x09C7 ninguno
+C 0x09CC suma 0x1A
+C 0x09CE y no pasa de 0x9F
+C 0x09D2 vuelve a empezar
+C 0x09D8 el del jugador 2
+C 0x09DD como caracter
+C 0x09E0 en su sitio
+C 0x09E6 y el del 1
+C 0x09E9 el del 1
+L 0x09EF ultima_cifra_1 La cifra C al final del crono 1
+C 0x09EF fila 22, columna 8
+C 0x09F2 una casilla
+L 0x09F7 ultima_cifra_2 La cifra C al final del crono 2
+C 0x09F7 0xE034
+C 0x09FA fila 22, columna 24
+L 0x09FF puntos_2 Los puntos de esta prueba del jugador 2
+C 0x0A02 las cuatro cifras
+C 0x0A07 y su sitio en las carreras
+L 0x0A0C puntos_1 Los puntos de esta prueba del jugador 1
+C 0x0A11 fila 22, columna 11
+L 0x0A18 puntuaciones Escribe lo que pida 0xE037: puntos de la prueba, totales y SPRINT
+C 0x0A18 0xE037
+C 0x0A1D nada
+C 0x0A20 bit 7: pone a cero el crono 2
+C 0x0A23 bit 6: el crono 1
+C 0x0A26 bit 5: puntos del jugador 2
+C 0x0A29 bit 4: puntos del 1
+C 0x0A2D lo demas espera a que haya sitio arriba
+C 0x0A30 bit 6: aun no se han vaciado las filas de arriba
+C 0x0A34 bit 3: total del jugador 2
+C 0x0A37 bit 2: total del 1
+C 0x0A3A bit 1: SPRINT para el atleta 2
+C 0x0A3D bit 0: SPRINT para el 1
+C 0x0A3F fila 21, columna 6
+C 0x0A46 fila 21, columna 22
+C 0x0A4C seis letras
+L 0x0A50 total_1 "1" y las seis cifras del total
+C 0x0A52 el "1"
+C 0x0A55 fila 2, columna 7
+C 0x0A60 fila 2, columna 9
+L 0x0A63 seis_a_vram Seis casillas
+L 0x0A68 crono_a_cero_2 Ultima cifra a cero y siete casillas en blanco
+C 0x0A6A la cifra cero
+L 0x0A71 crono_a_cero_1 Lo mismo para el crono 1
+C 0x0A73 la cifra cero
+C 0x0A78 borra los puntos que hubiera
+L 0x0A7E total_2 "2" y su total. Despues vuelve a pintar el del 1
+C 0x0A7E 0xE037, para despues
+C 0x0A81 el "2"
+C 0x0A84 fila 2, columna 18
+C 0x0A8F fila 2, columna 20
+C 0x0A96 si estaba pedido SPRINT del atleta 1
+C 0x0A98 nada mas
+C 0x0A99 vuelve a escribir el del 1
+L 0x0A9B cronos_y_barras Pinta lo que pida la mitad baja de 0xE038
+C 0x0A9B 0xE038
+C 0x0AA2 y vuelve aqui por si queda algo
+C 0x0AA5 hasta que no quede nada
+C 0x0AA6 bit 0: barra de velocidad del 1
+C 0x0AA9 bit 1: la del 2
+C 0x0AAC bit 2: crono o marca del 1
+C 0x0AAF bit 3: el del 2
+C 0x0AB2 a la derecha en las carreras
+C 0x0AB7 en las de campo, en el sitio del 1
+C 0x0ABE siete casillas
+C 0x0AC1 fila 22, columna 1
+C 0x0AC7 bit 7: metros
+C 0x0ACA los metros van una casilla mas a la derecha
+C 0x0ACD columna siguiente
+L 0x0AD0 barra_2 La barra del jugador 2
+C 0x0AD5 por donde acaba
+L 0x0ADB barra_1 La barra del jugador 1
+C 0x0ADD 0xE110
+B 0x0AEA ===== LAS VALLAS =====
+L 0x0AEA valla_cae La valla se convierte en valla tumbada
+C 0x0AEA bit 4: tumbada
+C 0x0AEE filas por ocho
+C 0x0AF1 y su dibujo empieza una fila mas abajo
+L 0x0AFE borra_plantilla Los doce caracteres de la valla pasan a ser cesped
+C 0x0AFE bit 1: ya esta limpia
+C 0x0B02 HL = IX + 0x61, la plantilla
+C 0x0B09 doce veces el 0x9B
+L 0x0B0C llena_plantilla B veces el byte C desde HL
+C 0x0B0D otra casilla
+L 0x0B11 vallas_y_objeto En los lanzamientos mueve el objeto; en lo demas, las dos vallas
+C 0x0B12 bit 3: peso, disco y jabalina
+C 0x0B14 no hay vallas: mueve el objeto
+C 0x0B17 la del atleta 1
+C 0x0B1E y la del 2
+L 0x0B22 mueve_valla Coloca la valla en la pantalla, con el dibujo corrido para que se mueva de dos en dos puntos
+C 0x0B28 activa y ya dibujada la anterior
+C 0x0B2A no toca
+C 0x0B2C bits 4 y 3: tocada y aun de pie
+C 0x0B2E la tira
+C 0x0B33 de pie
+C 0x0B35 bit 5: se borra como tumbada
+C 0x0B3D DE = X de la valla
+C 0x0B40 todavia no ha entrado
+C 0x0B45 guarda si esta entera
+C 0x0B48 dentro de la pantalla
+C 0x0B4A saliendo por la izquierda
+C 0x0B4E ya ha salido: libre
+C 0x0B53 X
+C 0x0B59 fila por cuatro
+C 0x0B5D tabla de nombres
+C 0x0B61 la ultima columna
+C 0x0B63 HL = donde va
+C 0x0B66 donde va
+C 0x0B70 tumbada: diez caracteres por dibujo
+C 0x0B74 de pie: doce
+C 0x0B76 cual de los cuatro dibujos corridos
+C 0x0B79 DE = los nombres
+C 0x0B7A HL = el atleta
+C 0x0B83 los nombres de la valla de pie
+C 0x0B8C la plantilla esta en ix+99
+C 0x0B90 dos columnas despues de la primera
+C 0x0B95 cuatro filas
+C 0x0B97 tres columnas
+C 0x0B9B los de la tumbada
+C 0x0B9E dos filas por columna
+C 0x0BA4 ix+101
+C 0x0BA8 cuatro columnas mas
+C 0x0BAD dos filas
+C 0x0BAF cinco columnas
+C 0x0BB4 lista para pintar
+L 0x0BB9 recorta_izquierda Si la valla sale por la izquierda, se salta sus primeras columnas
+C 0x0BBA esta entera
+C 0x0BBD entre ocho
+C 0x0BBF columnas que ya no se ven
+C 0x0BC2 como mucho, todas
+C 0x0BC8 una columna de nombres por cada una
+C 0x0BC9 una columna menos
+L 0x0BD0 direccion_columna HL + X / 8, con X limitada a E
+C 0x0BD0 X
+C 0x0BD2 no pasa del tope
+C 0x0BD5 entre ocho
+C 0x0BDA en la fila
+L 0x0BDD dibujo_corrido C = E x (X / 2 y 3): los cuatro dibujos corridos dos puntos cada vez
+C 0x0BDE X entre dos
+C 0x0BE1 de una a cuatro sumas
+C 0x0BE4 menos E, para empezar en cero
+L 0x0BEB monta_plantilla Copia los nombres de columnas a filas, sumando C a cada uno
+C 0x0BEB I = filas, para cada columna
+C 0x0BED C = el desplazamiento
+C 0x0BEF BC = de una fila a la siguiente
+C 0x0BF5 filas
+C 0x0BF7 guarda la cuenta
+C 0x0BF8 el nombre
+C 0x0BFB el juego de dibujos
+C 0x0BFD a la plantilla
+C 0x0BFE una fila mas abajo
+C 0x0C00 otra fila
+C 0x0C04 la columna siguiente
+C 0x0C06 otra columna
+L 0x0C09 columnas_visibles C = columnas que caben hasta el borde derecho
+C 0x0C0B ocho puntos mas a la derecha
+C 0x0C0D se sale: hasta aqui
+C 0x0C0E la direccion, una menos
+C 0x0C0F una columna mas
+D 0x0C13 0x0C1F valla_de_pie Nombres de la valla, por columnas
+F 0x0C13 4
+D 0x0C1F 0x0C2B valla_borde Cesped (0x9B) para borrar
+F 0x0C1F 4
+D 0x0C2B 0x0C35 valla_tumbada Nombres de la valla tumbada, por columnas
+F 0x0C2B 2
+D 0x0C35 0x0C3F valla_tumbada_borde Cesped para borrar
+F 0x0C35 2
+L 0x0C3F pinta_vallas En los lanzamientos pinta el objeto; en lo demas, las dos vallas si han cambiado
+C 0x0C42 el objeto lanzado
+C 0x0C45 la del atleta 1
+C 0x0C4B la del 2
+L 0x0C4E pinta_valla Manda a la VRAM la valla de HL
+C 0x0C4E bit 6: ha cambiado
+C 0x0C50 no ha cambiado
+C 0x0C53 bit 5: tumbada
+C 0x0C55 su direccion
+C 0x0C56 donde esta pintada
+C 0x0C5B la plantilla, a los registros alternativos
+C 0x0C5D cuatro filas de tres
+C 0x0C62 o dos de cinco
+C 0x0C67 la pinta
+C 0x0C6A cesped para la columna de detras
+L 0x0C6F columna_derecha Borra la columna siguiente, si no se sale de la fila
+C 0x0C71 mas las columnas pintadas
+C 0x0C74 ha pasado a la fila de abajo: nada
+C 0x0C78 una sola columna
+B 0x0C7D ===== EL LISTON =====
+L 0x0C7D liston Coloca liston y postes en salto de altura y pertiga, hasta que llegan a su sitio
+C 0x0C7D el del turno
+C 0x0C80 bit 0: hay liston
+C 0x0C84 no hay
+C 0x0C85 0xE030
+C 0x0C88 bit 3: aun no se ha pintado el anterior
+C 0x0C8B donde cae la linea
+C 0x0C8E D = 1: aun mas alla de la pantalla
+C 0x0C8F fuera de la pantalla
+C 0x0C90 la prueba
+C 0x0C91 salto de altura
+C 0x0C93 se para en la columna 0x80
+C 0x0C98 el de la pertiga, en la 0x70
+C 0x0C9B la X
+C 0x0C9D ha llegado
+C 0x0C9E para despues: acarreo si ha llegado
+C 0x0CA1 el suelo se para, y como se colocan los atletas entre si
+C 0x0CA2 0xE2C3
+C 0x0CA5 la tribuna se para
+C 0x0CA8 ni un punto mas alla
+C 0x0CA9 bit 5: en su sitio
+C 0x0CB0 27 caracteres por dibujo
+C 0x0CB5 fila 10
+C 0x0CB8 y como mucho en la ultima columna
+C 0x0CBD donde va
+C 0x0CC1 el desplazamiento del dibujo
+C 0x0CC2 la plantilla
+C 0x0CC5 tres columnas a lo sumo
+C 0x0CCA nueve filas
+C 0x0CD1 a la plantilla
+C 0x0CD4 y la colchoneta
+C 0x0CD7 0xE030
+C 0x0CDA lista para pintar
+C 0x0CDC aun se mueve
+C 0x0CDE al llegar, deja sitio para dibujar la pertiga
+D 0x0CE1 0x0CFC liston_nombres Nombres del liston y los postes, por columnas
+F 0x0CE1 9
+B 0x0CFC ===== EL DECORADO DE CADA PRUEBA =====
+L 0x0CFC decorado Prepara los dibujos propios de la prueba (tabla 0x0D00, la prueba 1 en 0x0D02)
+C 0x0CFF la 1 esta dos bytes mas alla de HL
+D 0x0D02 0x0D16 tabla_decorado 100 m, longitud, peso, altura, 400 m, vallas, disco, pertiga, jabalina y 1500 m
+F 0x0D02 w1
+L 0x0D16 decorado_vallas Los dibujos de las vallas, en los dos tercios donde hay pista
+C 0x0D16 y para el tercio de en medio
+C 0x0D1C y en el tercio de abajo
+L 0x0D1F dibujos_valla La valla de pie y la tumbada, cada una en cuatro posiciones
+C 0x0D25 desempaqueta la de pie
+C 0x0D2B los datos de la tumbada, para luego
+C 0x0D2C las otras tres, corridas
+C 0x0D2E tres veces
+C 0x0D2F 96 bytes: 12 caracteres
+C 0x0D32 dos puntos a la derecha
+C 0x0D3C 96 bytes a cero, por si los de ahora ocupan menos
+C 0x0D40 la tumbada
+C 0x0D43 otras tres
+C 0x0D4C otra posicion
+L 0x0D50 tumbada_a_vram Los 80 bytes de la valla tumbada
+C 0x0D50 80 bytes: 10 caracteres
+L 0x0D54 valla_a_vram Los 96 bytes de la valla de pie
+C 0x0D56 desde 0xE050
+L 0x0D59 corre_2_tumbada Corre la valla tumbada dos puntos a la derecha
+L 0x0D5C corre_1_tumbada Un punto, a lo ancho de cinco caracteres
+C 0x0D60 dos filas de caracteres
+C 0x0D62 columna 1
+C 0x0D66 y las cuatro que siguen
+C 0x0D72 el punto que sale por la derecha se pierde
+C 0x0D76 otra linea
+L 0x0D7B corre_2_de_pie Corre la valla de pie dos puntos
+L 0x0D7E corre_1_de_pie Un punto, a lo ancho de tres caracteres
+C 0x0D82 cuatro filas de caracteres
+C 0x0D84 columna 1
+C 0x0D88 las dos que siguen
+C 0x0D90 otra linea
+L 0x0D95 decorado_jabalina La jabalina: en la mano, con tres caracteres, y en el aire, con cinco sprites que se ponen dos veces cada uno
+C 0x0D98 los tres nombres
+C 0x0D9B a 0xE2D3
+C 0x0DA2 pide pintarla
+C 0x0DA4 los dibujos
+C 0x0DA8 el mismo dibujo sirve para los caracteres
+C 0x0DAF y para los sprites
+L 0x0DB2 vram_desempaqueta Desempaqueta HL en la direccion DE de la VRAM
+C 0x0DB2 pone la direccion
+C 0x0DB5 y vuelve por el `ret` de esa rutina
+D 0x0DB8 0x0DBB jabalina_nombres Los tres caracteres de la jabalina en la mano
+F 0x0DB8 3
+D 0x0DBB 0x0DF0 g_jabalina Cinco posturas de la jabalina, empaquetadas
+F 0x0DBB 16
+L 0x0DF0 decorado_altura Liston, postes y colchoneta del salto de altura, a la altura que toque
+C 0x0DF0 la plantilla: arriba, cielo
+C 0x0DF3 doce casillas del caracter 0
+C 0x0DF9 el borde del cesped
+C 0x0DFF y cesped
+C 0x0E05 colores de los postes
+C 0x0E08 y su copia de abajo
+C 0x0E11 en el borde de arriba del cesped
+C 0x0E14 doce veces
+C 0x0E18 de azul a verde y rojo
+C 0x0E1B un caracter
+C 0x0E22 cada 72 bytes
+C 0x0E25 HL + 72
+C 0x0E28 doce
+C 0x0E2A la colchoneta
+C 0x0E2D en el tercio de en medio
+C 0x0E33 y en el de abajo
+L 0x0E36 dibujos_liston Monta los postes y el liston y los guarda en cuatro posiciones
+C 0x0E39 216 bytes a cero
+C 0x0E3E la base de los postes
+C 0x0E41 las tres bases, cada una en su columna
+C 0x0E44 primera base
+C 0x0E4A segunda
+C 0x0E50 y tercera
+C 0x0E53 el poste de atras
+C 0x0E59 mas o menos alto segun el liston
+C 0x0E5C DE = donde sigue
+C 0x0E5F diez puntos de remate
+C 0x0E61 el poste de delante
+C 0x0E6A su sitio
+C 0x0E70 seis puntos mas abajo
+C 0x0E74 salto de altura
+C 0x0E78 la pertiga lo pone 16 puntos mas arriba
+C 0x0E7A 0xE2D7: el liston
+C 0x0E7E filas hasta el suelo
+C 0x0E80 las dos cuentas
+C 0x0E82 los tres puntos de en medio
+C 0x0E83 el palo
+C 0x0E85 poste de delante
+C 0x0E8B dos lineas por encima
+C 0x0E8D el otro
+C 0x0E90 y los tres de la izquierda, el de atras
+C 0x0E92 hasta abajo
+C 0x0E94 tres copias corridas
+C 0x0E97 la posicion de ahora
+C 0x0E9D otra vez
+L 0x0EA0 liston_a_vram Los 216 bytes de 27 caracteres
+L 0x0EA5 corre_2_liston Corre el dibujo dos puntos a la derecha
+C 0x0EA5 de punto en punto
+L 0x0EA8 corre_1_liston Un punto
+C 0x0EAA 72 lineas
+C 0x0EAE columna de la izquierda
+C 0x0EB2 la de en medio
+C 0x0EB6 y la derecha
+L 0x0EBF sube_liston Resta a DE un punto por cada altura que ya se ha pasado
+C 0x0EC0 pertiga
+C 0x0EC2 en altura, 14 puntos mas abajo
+C 0x0EC6 pertiga: cero
+C 0x0EC7 el liston
+C 0x0ECA 14 menos el liston, menos C
+C 0x0ECD cambia el signo
+C 0x0ED0 DE + BC
+L 0x0ED3 colorea_dos Colores en los dos tercios (DE y BC)
+C 0x0ED3 el segundo tercio, para luego
+L 0x0ED8 colorea_cuatro Cuatro veces la misma lista de colores: una por dibujo corrido
+C 0x0ED8 pone la direccion
+C 0x0EDF la misma lista
+D 0x0EE7 0x0EEF color_borde Del cielo al cesped en el pie de los postes
+F 0x0EE7 8
+B 0x0EEF ===== EL LOGOTIPO DE LA PORTADA =====
+L 0x0EEF logotipo En la franja de abajo alterna el logotipo de Activision y "Copyright 1983,1984", que entran y salen de linea en linea
+C 0x0EEF 0xE02F
+C 0x0EF2 bit 7: solo en la portada
+C 0x0EF3 no es la portada
+C 0x0EF7 0xE2B5: cuenta atras
+C 0x0EFB y vuelve a empezar
+L 0x0EFD postura_logotipo Dibuja la postura que toca, cada cuatro cuadros
+C 0x0F00 solo de cuatro en cuatro
+C 0x0F02 entre cuatro
+C 0x0F06 quieto el resto del tiempo
+C 0x0F08 de 15 en adelante no se mueve
+C 0x0F0B de la octava no pasa
+C 0x0F0D ocho lineas mas abajo: ya no se ve
+C 0x0F0F los dibujos, cada vez un byte mas abajo
+C 0x0F12 0x3B6B
+C 0x0F18 el punto y la ce, igual
+C 0x0F1B el sprite que tapa la esquina
+C 0x0F21 y los colores
+C 0x0F24 los colores de las letras
+C 0x0F2A tres franjas iguales
+L 0x0F2D franja_logotipo Los colores de ocho caracteres
+L 0x0F33 desplaza_y_escribe Desempaqueta HL en DE + A
+C 0x0F33 A se usa otra vez
+C 0x0F36 suma con lo que se lleve
+C 0x0F37 el acarreo
+C 0x0F3E con la A de entrada
+D 0x0F3F 0x0F4D colores_logotipo Los colores de cada linea del logotipo, empaquetados
+F 0x0F3F 13
+D 0x0F4D 0x0F56 g_punto Punto de las letras del logotipo
+F 0x0F4D 9
+B 0x0F56 ===== LA PANTALLA COMUN =====
+L 0x0F56 mueve_tribuna Manda la tribuna a la VRAM y la corre 1 o 2 puntos. A = 0xFF, o 4 si solo vale para la que iba retrasada
+C 0x0F56 0xE02F
+C 0x0F59 bit 0: la tribuna no se mueve
+C 0x0F5C bit 6: no hay lista preparada
+C 0x0F5E ninguna
+C 0x0F60 en el cuadro corto, solo la pendiente
+C 0x0F61 bit 2: pendiente
+C 0x0F63 el juego va con retraso: ya se hara en el cuadro corto
+C 0x0F68 la lista ya no vale
+C 0x0F6A bit 5: va deprisa
+C 0x0F6F una vez
+C 0x0F71 dos puntos
+C 0x0F72 o uno
+L 0x0F73 tribuna_a_vram 192 nombres: las seis filas de arriba
+C 0x0F79 192 bytes por el puerto 0x98
+L 0x0F82 pantalla Rotulos, cesped, calles, nombre de la prueba y puntuaciones
+C 0x0F82 que lleva cada prueba
+C 0x0F85 el tipo de la prueba
+C 0x0F86 HL = 0xE034
+C 0x0F87 0xE034
+C 0x0F88 calla
+C 0x0F8B una linea de 64 casillas de borde del cesped
+C 0x0F94 y 480 en blanco: las calles
+C 0x0F98 256
+C 0x0F9D y 224
+C 0x0FA0 dos lineas negras
+C 0x0FA9 los adornos de los extremos
+C 0x0FB4 el sprite negro que tapa un trozo del logotipo
+C 0x0FB7 sprite 30
+C 0x0FBF bit 0 de 0xE2DF: el nombre ya se ha borrado al salir
+C 0x0FC4 en los intentos siguientes no hace falta
+C 0x0FC6 HL = el nombre y BC = sus letras
+C 0x0FC9 fila 22
+C 0x0FCF la calle de abajo
+C 0x0FD5 el marcador del jugador 1
+C 0x0FDB fila 19, columna 3, en blanco
+C 0x0FDE colores de la barra de velocidad
+C 0x0FE4 tres caracteres
+C 0x0FEA las de campo tienen una sola calle
+C 0x0FEB las carreras, dos
+C 0x0FF1 y el marcador del jugador 2
+C 0x0FF7 con uno solo, el segundo marcador va en negro
+C 0x0FFA dos jugadores
+L 0x0FFE marcador La escala de la barra de velocidad y el recuadro del crono, en el color C
+C 0x0FFE la prueba
+C 0x0FFF en la portada no hay
+C 0x1002 las dos cuentas
+C 0x1003 catorce caracteres
+C 0x1009 las rayas de la escala
+C 0x100D DE + 31
+C 0x100E la linea de debajo
+C 0x1013 el numero del jugador
+C 0x1016 y el resto de la escala
+L 0x101B calle Una fila de borde, cuatro de calle y una de linea
+C 0x1021 128 de pista
+C 0x1027 y otra de borde
+L 0x102D colores_logotipo_2 Ocho caracteres del final del logotipo
+C 0x1032 y sigue por las mismas instrucciones
+L 0x1034 colores_pertiga Tres caracteres mas con los colores del marcador, para la pertiga
+C 0x1034 caracteres 0x56 a 0x58 del tercio de en medio
+L 0x1039 colores_marcador Tres caracteres con los colores del marcador
+L 0x103C repite_colores B caracteres iguales, con los ocho bytes de HL cada uno
+C 0x103F el mismo color cada vez
+C 0x1042 ocho lineas
+C 0x1048 otro
+D 0x104B 0x1056 colores_barra Colores de los caracteres del marcador
+F 0x104B 3,8
+D 0x1056 0x105A tapa_logotipo Un sprite negro: Y, X, dibujo y color
+F 0x1056 4
+L 0x105A nombre_prueba HL = el nombre de la prueba y BC = sus letras
+C 0x105D la prueba
+C 0x105F el primero es DECATHLON
+C 0x1060 el bit 7 marca el principio de cada nombre
+C 0x1061 busca el siguiente byte con el bit 7
+C 0x1066 uno por prueba
+C 0x1068 el byte es la longitud, complementada
+D 0x106B 0x10E4 t_nombres DECATHLON y las diez pruebas. Delante de cada una, su longitud complementada
+D 0x10E4 0x110E tribuna_nombres Seis filas de siete caracteres: el dibujo de la tribuna se repite cada cuatro columnas
+F 0x10E4 7
+D 0x110E 0x1110 t_1 "1 "
+D 0x1110 0x1112 t_2 "2 "
+D 0x1112 0x111B t_game_over GAME OVER
+D 0x111B 0x112F t_salida READY, SET, GO y blanco, de cinco en cinco
+F 0x111B 5
+D 0x112F 0x114B marcador_nombres La escala de la barra: 14 caracteres por fila
+F 0x112F 14
+D 0x114B 0x1153 bandas_nombres Ocho caracteres de la tira de abajo
+F 0x114B 8
+D 0x1153 0x115F pertiga_alta La pertiga levantada mientras corre: cuatro filas de tres
+F 0x1153 3
+D 0x115F 0x116B pertiga_baja La pertiga bajada: cuatro filas de tres
+F 0x115F 3
+D 0x116B 0x1177 fondo_pertiga_alta Lo que hay detras de la pertiga levantada, para borrarla
+F 0x116B 3
+D 0x1177 0x1183 borra_pertiga Cuatro filas en blanco
+F 0x1177 3
+D 0x1183 0x118B t_attempt "ATTEMPT "
+D 0x118B 0x1192 t_scratch SCRATCH: nulo por pisar la linea
+D 0x1192 0x1199 t_missed " MISSED": liston al suelo
+D 0x1199 0x11B5 t_players SELECT PLAYERS / PRESS 1 OR 2
+F 0x1199 14
+D 0x11B5 0x11E3 t_modo SELECT GAME OR PRACTICE / PRESS RETURN OR SELECT
+F 0x11B5 23
+D 0x11E3 0x11E9 t_sprint SPRINT
+L 0x11E9 turno Rotulo ATTEMPT con su numero y el del jugador. HL = donde se vuelve para el intento siguiente
+C 0x11E9 0xE2DC
+C 0x11EC 0xE034
+C 0x11ED las carreras no tienen intentos
+C 0x11EE 0xE2DE: turnos gastados
+C 0x11F1 los pares son del jugador 1
+L 0x11F5 turno_1 Le toca al jugador 1 si sigue y aun no ha pasado esta altura
+C 0x11F5 el numero que tenia
+C 0x11F6 gasta el turno
+C 0x11FA bits 2 y 0
+C 0x11FC fuera, o ya la ha pasado: al jugador 2
+C 0x11FF "1"
+C 0x1201 a escribirlo
+L 0x1203 turno_2 Le toca al jugador 2
+C 0x1203 el numero que tenia
+C 0x1208 con uno solo, el turno es del jugador 1
+C 0x120D bits 3 y 1
+C 0x120F par: o fuera, o ya la ha pasado
+C 0x1212 "2"
+L 0x1214 pinta_turno Escribe ATTEMPT, el numero de intento y el del jugador
+C 0x1215 fila 20, columna 20
+C 0x121E ocho letras
+C 0x1223 dos turnos por intento
+C 0x1225 el caracter del "1"
+C 0x1227 1, 2 o 3
+C 0x122B delante de la barra de velocidad
+B 0x1231 ===== CARTELES DE LOS METROS =====
+L 0x1231 carteles Mueve los carteles con los metros: dos sprites cada uno
+C 0x1231 el atleta 1
+C 0x1236 jugador 1 en marcha u objeto en el aire
+C 0x123B el 2
+C 0x1240 lo mismo para el 2
+C 0x1242 ninguno
+L 0x1243 mueve_cartel Coloca los dos sprites del cartel de IX segun la linea que se acerca
+C 0x1248 hay cartel y el anterior ya esta pintado
+C 0x124B X de la linea
+C 0x124E el cartel va 20 puntos a la izquierda
+C 0x1251 la prueba
+C 0x1252 en la jabalina, 4 a la derecha
+C 0x1259 mas esos puntos
+C 0x125C aun no ha entrado por la derecha
+C 0x125D todavia lejos
+C 0x125F X
+C 0x1262 sale por la izquierda: 32 puntos mas y el bit que los resta
+C 0x126A en los dos sprites
+C 0x126E sprite de la izquierda
+C 0x1271 el otro, 16 puntos a la derecha
+C 0x1273 no cabe
+C 0x1278 a la misma altura
+C 0x127B Y
+L 0x1280 cartel_fuera El cartel ya ha salido: queda libre
+C 0x1280 bit 7: ya no hay cartel
+C 0x1284 Y fuera de la pantalla
+C 0x1286 192 lineas: debajo de la pantalla
+L 0x128C cartel_listo Lo manda a la VRAM el cuadro siguiente
+B 0x1291 ===== COLCHONETA Y PERTIGA =====
+L 0x1291 dibujos_colchoneta La colchoneta de salto de altura y pertiga, en cuatro posiciones
+C 0x1294 21 casillas de cesped
+C 0x1297 la plantilla
+C 0x129A y sus colores
+C 0x129D sus colores
+C 0x12A6 tercio de en medio
+C 0x12AC y el de abajo
+L 0x12AF dibujos_colchoneta_de Los dibujos de la colchoneta en DE
+C 0x12B2 192 bytes
+C 0x12BA el borde de delante
+C 0x12BD y la parte lisa
+C 0x12C0 tres copias corridas
+C 0x12C9 otra
+L 0x12CC colchoneta_a_vram Los 64 bytes de ocho caracteres
+C 0x12CC se manda
+L 0x12D1 corre_2_colchoneta Corre el borde dos puntos
+C 0x12D1 dos veces
+L 0x12D4 corre_1_colchoneta Un punto, metiendo unos por la izquierda
+C 0x12DA la linea
+C 0x12DE las lineas vacias se quedan como estan
+C 0x12E0 la colchoneta es maciza
+C 0x12E1 de la izquierda a la derecha
+C 0x12E9 la que sigue
+L 0x12EE coloca_colchoneta La colchoneta va detras del liston
+C 0x12F1 aun no se ha pintado la anterior
+C 0x12F3 esperan a que se pinte
+C 0x12F4 la X del liston
+C 0x12F7 24 puntos a la derecha del liston
+C 0x12F9 todavia no se ve
+C 0x12FA lo que asoma
+C 0x12FD ocho caracteres por dibujo
+C 0x1300 fila 16
+C 0x1305 su direccion
+C 0x130D la plantilla
+C 0x1310 siete columnas como mucho
+C 0x1315 tres filas
+C 0x1319 los nombres
+C 0x131F 0xE030
+C 0x1322 lista para pintar
+D 0x1325 0x133A colchoneta_plantilla Nombres de la colchoneta, por columnas
+F 0x1325 3
+L 0x133A salta_segun_prueba Salta a la rutina que le toca a la prueba en la tabla HL
+L 0x133B salta_por_tabla Salta a la entrada A de la tabla HL
+C 0x133E la prueba, dos veces
+C 0x1340 la direccion
+C 0x1343 HL = la rutina
+L 0x1344 salta_a_hl `jp (hl)`: un `call` aqui es un `call (hl)`
+L 0x1345 dibujos_pertiga_baja Los tres caracteres de la pertiga bajada
+C 0x1348 y el resto es comun
+L 0x134A decorado_pertiga Liston, colchoneta y la pertiga levantada
+C 0x134D colores de la pertiga
+C 0x1353 bit 7 de 0xE031: pintarla
+C 0x1355 colores de la pertiga sobre el cesped en los dos tercios de abajo
+C 0x1359 tercio de en medio, caracteres 0x59 a 0x5E
+C 0x1360 y tercio de abajo
+C 0x1366 los tres caracteres de la pertiga levantada
+L 0x1369 tres_franjas Repite tres veces los cinco bytes de HL, para que la franja siga de un caracter a otro
+C 0x136A 32 bytes a cero
+C 0x136F desde el principio
+C 0x1373 tres caracteres
+C 0x1378 cinco bytes
+C 0x137E y siete en blanco
+C 0x1381 HL + 7
+C 0x1385 en el tercio de en medio
+C 0x138B y en el de abajo
+L 0x138E franja_triple Tres copias seguidas: dos llamadas y la propia rutina
+C 0x1391 dos veces
+L 0x1397 franja_a_vram Tres caracteres
+C 0x1397 salta los cuatro primeros
+D 0x139F 0x13A4 g_pertiga_baja Cinco lineas de una raya que baja hacia la derecha
+F 0x139F 5
+D 0x13A4 0x13A9 g_pertiga_alta Las mismas al reves: sube hacia la derecha
+F 0x13A4 5
+L 0x13A9 pinta_salida Escribe READY, SET, GO o blanco en la fila 7
+C 0x13AB 0xE294: la palabra que toca
+C 0x13AE fila 7, columna 14
+C 0x13B7 y queda apuntada la siguiente
+L 0x13BB quita_liston El liston ha caido: borra el palo y deja los postes
+C 0x13BD los caracteres del tercio de en medio
+C 0x13C3 y los del de abajo
+L 0x13C6 quita_liston_de Lee 144 bytes de la VRAM, quita el palo y los vuelve a escribir
+C 0x13C7 144: los 18 caracteres del dibujo de ahora
+C 0x13CC se usa tres veces
+C 0x13CE direccion para leer
+C 0x13D4 da tiempo al VDP
+C 0x13D6 de la VRAM a la RAM
+C 0x13D8 un byte
+C 0x13DD 48 lineas
+C 0x13DF la columna de la izquierda: solo el poste
+C 0x13E6 la columna derecha
+C 0x13EB y la de la derecha
+C 0x13EE solo el poste de delante
+C 0x13F2 lo devuelve
+L 0x13F6 copia_bc_a_vram BC bytes de HL a DE en la VRAM
+C 0x13F6 y vuelve por el `ret` de esa rutina
+L 0x13F9 empieza_pertiga La pertiga se clava: prepara 64 caracteres para dibujarla
+C 0x13FE borra la pertiga bajada
+C 0x1401 colores
+C 0x1404 fila 10, columna 6
+C 0x1407 ocho filas de ocho
+C 0x140A desde el caracter 0xC0
+L 0x1410 pinta_pertiga_alta La pertiga levantada, al empezar la carrera
+L 0x1415 cuatro_filas_1 Cuatro filas de tres caracteres en la columna 11
+C 0x1415 fila 12, columna 11
+C 0x141C tres casillas
+C 0x1423 DE + 30
+C 0x1424 30: una fila mas abajo y dos columnas a la izquierda
+L 0x142C baja_pertiga La pertiga baja: cambia los dibujos, borra la levantada y pinta la bajada
+C 0x1437 la bajada
+L 0x143A cuatro_filas_2 Cuatro filas de tres caracteres en la columna 5, cada una dos columnas mas a la derecha
+C 0x143A fila 14, columna 5
+C 0x1449 34: una fila mas abajo y dos columnas a la derecha
+L 0x1451 pinta_game_over GAME OVER en la fila 7
+C 0x1456 fila 7, columna 20
+L 0x145E pinta_0xE031 Dibuja lo que pida 0xE031: pertiga, liston, salida y GAME OVER
+C 0x1462 nada
+C 0x1464 bit 7: la pertiga levantada
+C 0x1467 bit 6: la pertiga bajada
+C 0x146A bit 5: la pertiga clavada
+C 0x146D bit 4: GAME OVER
+C 0x1470 bit 3: el liston cae
+C 0x1474 bit 2: READY, SET, GO
+C 0x1478 bit 1: la postura siguiente de la pertiga
+C 0x147B 0xE031
+C 0x147D 69 bytes: el dibujo y las variables a cero
+L 0x1482 traza_pertiga Dibuja la pertiga punto a punto: una recta con la inclinacion de 0xE12C y 0xE12E
+C 0x1482 X, en 1/256
+C 0x1485 lo que avanza por punto
+C 0x148D X entera
+C 0x148E Y
+C 0x1491 lo que avanza
+C 0x1499 Y entera
+C 0x149E la fila de caracteres
+C 0x14A3 la misma que el punto anterior
+C 0x14A6 guarda el punto
+C 0x14A7 manda la que estaba a medias
+C 0x14AA y limpia el sitio
+L 0x14AE pone_punto Enciende un punto en la fila de 64 puntos
+C 0x14AE 55 - X: la pertiga va de derecha a izquierda
+C 0x14B0 D = la columna
+C 0x14B2 el caracter
+C 0x14B5 las filas, de abajo arriba
+C 0x14B6 contando desde abajo
+C 0x14BB la X otra vez
+C 0x14BC el bit
+C 0x14C0 de 1 a 8
+C 0x14C3 el unico uno, a su sitio
+C 0x14C9 esa linea de ese caracter
+C 0x14CA se suma a lo que habia
+C 0x14CB un punto mas
+C 0x14CC 0xE130: puntos que quedan
+C 0x14D0 hasta el ultimo
+C 0x14D2 la ultima fila y una vacia
+L 0x14D8 manda_fila HL = la fila de caracteres que va
+C 0x14D8 la fila que se manda
+L 0x14DB manda_fila_hl Manda 64 bytes a la fila que toca, en los dos tercios
+C 0x14DD solo hay ocho filas
+C 0x14DF fuera del dibujo
+C 0x14E0 de abajo arriba
+C 0x14E4 por 64
+C 0x14E6 por dos, seis veces
+C 0x14EA caracteres 0xC0 en adelante
+C 0x14EF y el de abajo
+C 0x14F4 una
+C 0x14F7 y la otra
+L 0x14F8 b64_a_vram 64 bytes de 0xE050 a DE en la VRAM
+C 0x14FB 64
+L 0x1500 borra_64 64 bytes a cero
+L 0x1502 borra_b B bytes a cero desde 0xE050
+C 0x1505 cero
+C 0x1508 B veces
+B 0x150B ===== MENUS Y CAMBIOS DE PANTALLA =====
+L 0x150B va_a_repetir Vuelve a empezar con la rutina de 0xE2F9: la misma prueba, o la primera desde la portada
+C 0x150E las dos acaban igual
+L 0x1510 va_a_siguiente Vuelve a empezar con la rutina de 0xE2FB: la prueba siguiente
+L 0x1513 va_a_hl Apaga la pantalla, borra las variables y salta a HL
+C 0x1516 que modo
+C 0x1517 competicion: borra hasta 0xE2DE
+C 0x151A competicion
+C 0x151C practica: tambien los totales
+L 0x151E apaga_y_salta Borra BC bytes desde 0xE02F y vuelve a la direccion HL, puesta en la pila
+C 0x151E HL queda en la pila: a donde ira el `ret`
+C 0x151F las variables
+C 0x1522 apaga la pantalla y calla
+C 0x1525 quita los 32 sprites
+C 0x1528 128 bytes a 192: fuera de la pantalla
+C 0x152B y al volver, salta a HL
+L 0x152E va_a_intento Intento siguiente: borra menos variables y salta a 0xE2DC
+C 0x1531 deja 0xE2D7 y lo que sigue
+L 0x1536 fin_decatlon GAME OVER: RETURN empieza otro decatlon y SELECT vuelve a encender el juego
+C 0x1539 otra tecla: nada
+C 0x153A 0xE2FB
+C 0x153D borra tambien los totales y el numero de prueba
+C 0x1540 RETURN: a la prueba 1 con los mismos jugadores
+C 0x1542 SELECT: como al encender
+L 0x1543 espera_return En practica, espera a RETURN para dar la salida
+C 0x1546 no es RETURN
+C 0x1548 bit 2 de 0xE035
+C 0x154A ahora si: READY
+L 0x154D menus Atiende las teclas segun 0xE035
+C 0x1550 bit 4: GAME OVER
+C 0x1552 fin del decatlon
+C 0x1557 bit 7 de 0xE02E: ya hay jugadores elegidos
+C 0x155A bit 2: practica, esperando la salida
+C 0x155E bit 3: portada
+C 0x1560 en plena prueba no hay menu
+C 0x1561 bit 7: ya se ha pedido el numero de jugadores
+C 0x1563 ya se ha pulsado algo
+C 0x1565 una tecla
+C 0x1568 A no es cero si hay tecla
+C 0x1569 o el mando
+C 0x156C ninguna de las dos cosas
+C 0x156D nada
+C 0x156E SELECT PLAYERS
+C 0x1571 bit 1 de 0xE036
+L 0x1574 pide_jugadores Espera 1 o 2
+C 0x1576 ya se sabe cuantos son
+L 0x1578 pide_modo Espera RETURN (competicion) o SELECT (practica)
+C 0x157C aun no se ha escrito la pregunta
+C 0x157F ninguna de las dos teclas
+C 0x1580 RETURN: 0xE2F7 a cero
+C 0x1582 SELECT: 0xE2F7 distinto de cero
+C 0x1585 a la primera prueba
+L 0x1587 elige_jugadores La tecla 1 o la 2
+C 0x158A la tecla 1
+C 0x158E uno
+C 0x1590 la tecla 2
+C 0x1592 otra tecla
+C 0x1593 dos jugadores
+L 0x1594 guarda_jugadores 0xE2FD: uno o dos
+L 0x1598 pregunta_modo SELECT GAME OR PRACTICE
+C 0x159B bit 0 de 0xE036
+L 0x159E mando_movido A distinto de cero si alguno de los dos mandos se mueve o pulsa
+C 0x159F los dos mandos
+C 0x15A5 sentidos y botones
+L 0x15A9 lee_tecla A = la tecla. Z y sin acarreo: SELECT. Z y con acarreo: RETURN
+C 0x15AA 0xE29F: la tecla nueva
+C 0x15AD 0xE2A0 no la escribe nadie: siempre cero
+C 0x15B2 SELECT
+C 0x15B5 RETURN
+C 0x15B7 sin tocar el Z
+B 0x15B9 ===== LO QUE HACEN LOS GUIONES =====
+L 0x15B9 da_la_salida READY, o en la practica espera a RETURN antes de darla
+C 0x15BC competicion
+C 0x15BF en las pruebas de campo no hace falta
+C 0x15C0 en las de campo, READY no se usa
+C 0x15C2 bit 2 de 0xE035: espera a RETURN
+L 0x15C6 ready Empieza la cuenta: READY en el cuadro siguiente
+C 0x15C8 0xE044
+C 0x15CB "READY"
+C 0x15CE 0xE294: la primera palabra
+C 0x15D1 0xE2B2
+C 0x15D4 los dos cronos a la vista
+L 0x15D8 espera_salida_1 Prueba de campo, jugador 1: listo para salir
+C 0x15DB bit 0: su crono
+L 0x15DF espera_salida_2 Lo mismo para el jugador 2
+C 0x15E2 bit 1: el suyo
+L 0x15E4 espera_mando Sale en cuanto mueva el mando
+C 0x15E7 bit 7 de 0xE032
+L 0x15E9 enciende_cronos La primera vez no: se escriben al salir
+C 0x15EC ya se habia hecho
+C 0x15EE bit 0 de 0xE2DF: desde ahora la pantalla se monta sin el nombre de la prueba
+C 0x15F0 pinta los que haya
+L 0x15F4 decorado_disco El disco: un sprite
+L 0x15F9 decorado_peso El peso
+L 0x15FC sprite_lanzado Al sprite 0xF8, que es el que vuela
+C 0x15FC sprite 0xF8
+D 0x1602 0x160A g_disco El disco, empaquetado
+F 0x1602 8
+D 0x160A 0x1612 g_peso La bola del peso, empaquetada
+F 0x160A 8
+B 0x1612 ===== EL OBJETO LANZADO =====
+L 0x1612 vuela Mueve el objeto y prepara sus sprites
+C 0x1615 bit 7: hay objeto
+C 0x161A cuadros de vuelo
+C 0x161D ya ha caido
+C 0x1622 el cuadro anterior aun no se ha pintado
+C 0x1628 IX = el objeto, que se mueve igual que un atleta
+C 0x162A nada ha cambiado
+C 0x162C gravedad, altura y avance
+C 0x1630 no ha cambiado de punto
+C 0x1633 IY = los sprites
+C 0x1636 X
+C 0x1639 Y
+C 0x163C la postura de la jabalina
+C 0x163F la postura
+C 0x1640 mas 0x3B
+C 0x1642 por cuatro: el numero de sprite
+C 0x1646 menos 2, por cuatro: la segunda mitad va de 8 puntos mas arriba a 8 mas abajo
+C 0x164D dos sprites como mucho
+C 0x1653 Y del segundo, segun la postura
+C 0x1656 X
+C 0x165A el segundo, 16 puntos a la derecha
+C 0x165D bit 6: solo la jabalina usa los dos
+C 0x1666 blanco
+C 0x166E el otro
+C 0x1670 lista para pintar
+C 0x1674 bit 7: colocado
+L 0x1679 mueve_cuerpo La fisica de atletas y objetos, en 1/256 de punto. C = 1 si ha cambiado de punto
+C 0x1679 gravedad
+C 0x167F velocidad vertical
+C 0x1685 crece hacia abajo
+C 0x1686 nueva velocidad
+C 0x168C altura
+C 0x1693 fila entera
+C 0x1697 ha cambiado de fila
+C 0x169A la guarda
+C 0x16A0 velocidad horizontal
+C 0x16A6 X
+C 0x16A9 X de antes
+C 0x16AD bit 0: puede irse por la izquierda
+C 0x16B1 los atletas no se salen
+C 0x16B4 a mas de 32 puntos fuera
+C 0x16B9 parado a 32 puntos de la izquierda
+C 0x16BB bit 2: fuera de la pantalla
+C 0x16C5 columna entera
+C 0x16C6 la X con la que se pinto
+C 0x16C9 la misma
+C 0x16CA para la proxima
+L 0x16CD ha_cambiado bit 0 de C
+C 0x16CD la posicion ha cambiado
+L 0x16D0 pinta_objeto Los dos sprites del objeto lanzado
+C 0x16D0 0xE1E8
+C 0x16D6 0xE258
+L 0x16D9 pinta_objeto_hl Ocho bytes a la tabla de atributos
+C 0x16D9 colocado
+C 0x16DB todavia no
+C 0x16DE y ha cambiado
+C 0x16E3 los dos sprites
+C 0x16E7 sprites 0 y 1
+B 0x16ED ===== CONSULTAS CORTAS =====
+L 0x16ED turno_de Acarreo si el turno es del jugador 1
+C 0x16ED se apunta al empezar el intento, asi que impar es el 1
+L 0x16F1 nada Un `ret`: pruebas sin rutina
+L 0x16F2 un_jugador Z si solo hay un jugador
+C 0x16F5 menos uno: Z si es uno
+L 0x16F7 bc_prueba BC = la prueba en curso
+C 0x16F9 B = 0
+L 0x16FC sprites_del_atleta IY = IX, DE = 4 y B = 12: para recorrer los sprites de un atleta
+C 0x16FC cuatro bytes por sprite
+C 0x16FF doce
+C 0x1701 y Z si es el atleta 1
+C 0x1709 IY = IX
+L 0x170A x_de_la_linea DE = la X en la pantalla de la linea que se acerca
+B 0x1711 ===== DESCANSO DE LA PANTALLA Y PAUSA =====
+L 0x1711 cuenta_descanso Una vez por minuto. A los 60 minutos sin tocar nada apaga la pantalla
+C 0x1711 otro minuto
+C 0x1716 0xE2F8: minutos que quedan
+C 0x1719 aun quedan
+L 0x171B pausa Tecla 0: apaga la pantalla y se queda aqui hasta que se mueva un mando o se vuelva a pulsar el 0
+C 0x171B a oscuras
+C 0x171E olvida la tecla
+L 0x1724 pausa_espera Mira los mandos y las teclas de vez en cuando
+C 0x1724 8.192 vueltas
+C 0x1727 una espera corta
+C 0x1732 un mando
+C 0x1737 el 0 otra vez
+C 0x173B vuelve la imagen
+L 0x1741 pausa_suelta Espera a que se suelte el 0
+C 0x1744 la tecla de ahora mismo
+C 0x174D sigue pulsado
+L 0x1751 enciende Enciende la pantalla
+C 0x1751 imagen, interrupciones y sprites de 16x16
+C 0x1757 borra el aviso del VDP
+L 0x1759 reinicia_descanso 60 minutos por delante
+C 0x175B 60 segundos
+C 0x175E y 60 minutos
+L 0x1762 teclas_de_control SELECT y RETURN en la practica, 0 pausa y STOP reinicia
+C 0x1765 SELECT o RETURN
+C 0x1767 el 0
+C 0x176B STOP
+C 0x176D ejecuta la cabecera del cartucho y vuelve a empezar
+C 0x1770 mover el mando tambien aplaza el descanso
+C 0x1773 alguien juega
+C 0x1775 nadie toca nada
+L 0x1776 practica En la practica, SELECT pasa de prueba y RETURN la repite cuando ha acabado
+C 0x1777 0xE2F7
+C 0x177A en la competicion no hacen nada
+C 0x177D SELECT
+C 0x1780 RETURN solo con la prueba acabada
+C 0x1783 bit 0 de 0xE035
+L 0x1788 pide_sonido Lanza el sonido que haya en 0xE2FE
+C 0x178C ninguno
+C 0x178E para no repetirlo
+C 0x1790 1 es el sonido 0
+B 0x1794 ===== LOS ATLETAS: COLOCARLOS =====
+L 0x1794 coloca_atletas Coloca los atletas con el guion de la prueba (tabla 0x1798, la prueba 1 en 0x179A)
+D 0x179A 0x17AE tabla_colocar Las diez pruebas
+F 0x179A w1
+L 0x17AE atletas_portada En la portada los dos corren en el sitio
+C 0x17AE postura 1: correr
+C 0x17B5 tambien el 2
+C 0x17BB jugador 1
+C 0x17BE quince bytes
+C 0x17C5 jugador 2
+C 0x17CE bit 6: es el atleta 2, el de la calle de arriba
+C 0x17D2 velocidad 80
+L 0x17D9 sprites_1 Pone la postura A y los doce sprites del atleta 1, del dibujo 0x30 en adelante
+C 0x17D9 ix+27
+L 0x17E0 sprites_2 Lo mismo para el atleta 2, del 0x90 en adelante
+C 0x17E0 ix+27 del 2
+L 0x17E5 numera_sprites Doce sprites con sus numeros de dibujo seguidos
+C 0x17E5 la postura
+C 0x17E9 y cuatro variables a cero
+C 0x17EA dibujo, pendiente, espera y marcas
+C 0x17EF primer dibujo
+C 0x17F3 el dibujo
+C 0x17F4 un sprite de 16x16 son cuatro
+C 0x17F7 los doce
+B 0x17FA ===== LOS ATLETAS: CADA CUADRO =====
+L 0x17FA atletas Los dos atletas: su guion, su postura y sus sprites
+C 0x17FE el guion
+C 0x1801 el atleta 1
+L 0x180B atleta Postura y posicion del atleta IX
+C 0x180B y el atleta 2, que acaba en esta misma rutina
+C 0x1810 bit 7: esta en escena
+C 0x1814 no esta
+C 0x1818 el cuadro anterior aun no se ha pintado
+C 0x181A espera
+C 0x181B la postura
+C 0x181E bit 2: fuera de la pantalla
+C 0x1822 y ya no se mueve ni se dibuja
+C 0x1824 salto: altura y avance
+C 0x1828 no se ha movido
+C 0x1829 no hace falta
+L 0x182B recoloca Coloca los doce sprites
+C 0x182B 0 a 3: de la postura depende como se reparten
+C 0x1832 DE = ocho veces el reparto
+C 0x1834 24 bytes por reparto
+C 0x1839 a los registros alternativos
+C 0x183B 0xE2D6: desplazamiento de todo el atleta
+C 0x1841 dos bytes por desplazamiento
+C 0x1846 en X
+C 0x1848 y en Y
+C 0x184A IY = los sprites, DE = 4, B = 12
+L 0x184D recoloca_sprite Un sprite: X e Y del atleta, mas su sitio en el reparto, mas el desplazamiento
+C 0x184D 32 si se usa el bit que los resta
+C 0x1850 X del atleta
+C 0x1853 su X en el reparto
+C 0x1856 y el desplazamiento
+C 0x1858 X del sprite
+C 0x185B Y del atleta
+C 0x185E su Y
+C 0x1861 y el desplazamiento
+C 0x1863 Y del sprite
+C 0x1866 el siguiente
+C 0x1868 doce
+L 0x186A apunta_cambios Bits 6 y 7 de ix+31: que hay que mandar a la VRAM
+C 0x186A bit 1: dibujos nuevos
+C 0x186C bit 1
+C 0x1870 no hay nada nuevo
+C 0x1871 solo la posicion
+C 0x1876 los dibujos tambien
+L 0x187B anima Pasa al dibujo siguiente de la postura cuando toca
+C 0x187B cuadros que le quedan
+C 0x187F aun no toca
+C 0x1880 bit 1 de ix+31: dibujo fijo
+C 0x1884 no cambia
+C 0x1885 bit 2: el atleta desaparece
+C 0x188B bit 7: fuera de escena
+C 0x188F el paso va por tiempo
+C 0x1893 por tiempo
+C 0x1895 lo recorrido
+C 0x189D donde estaba al cambiar de dibujo
+C 0x18A3 lo que ha andado
+C 0x18A5 ocho puntos por dibujo
+C 0x18AA menos de ocho
+C 0x18AB de aqui en adelante
+L 0x18B1 busca_dibujo Lee el dibujo que toca en la postura de ix+27
+C 0x18B4 la lista de posturas
+C 0x18B9 dos bytes por postura
+C 0x18BD HL = la lista
+C 0x18BF el principio de la lista
+C 0x18C0 numero de dibujo
+C 0x18C3 cinco bytes por dibujo
+C 0x18C8 el siguiente
+C 0x18C9 cuantos cuadros dura
+C 0x18CA bit 0: la postura acaba de cambiar
+C 0x18CE no
+C 0x18D4 empieza por el primero
+C 0x18D6 0xFD, 0xFE y 0xFF no son duraciones
+C 0x18D8 es una duracion
+C 0x18DA no es 0xFD
+C 0x18DC 0xFD: de aqui se pasa a correr
+C 0x18DE sin volver al principio
+L 0x18E0 espera_otra 0xFE: se queda en este dibujo hasta que pidan otra postura
+C 0x18E0 bit 5: hay una pedida
+C 0x18E4 ninguna
+C 0x18EA desde su primer dibujo
+C 0x18ED cual
+L 0x18F0 cambia_a Sigue con la postura B
+C 0x18F3 se olvida la lista de antes
+L 0x18F6 da_la_vuelta 0xFF: vuelve al primer dibujo
+C 0x18F6 a por el segundo, que el primero sale ahora
+C 0x18FA con 0xFE se deja como esta
+C 0x18FD la direccion del primero
+C 0x18FE la duracion del primero
+L 0x18FF pon_dibujo Prepara el dibujo: duracion, piezas y colores
+C 0x18FF ix+28
+C 0x1902 C = 2: hay dibujos nuevos
+C 0x1905 el paso va por distancia: la duracion es la de la lista
+C 0x1909 por distancia
+C 0x190C la velocidad
+C 0x190F entre 16
+C 0x1913 de 0 a 7
+C 0x1916 siete cuadros mas
+C 0x1918 0xE034
+C 0x191B peso y disco: el doble, y hasta 15
+C 0x191F no son peso ni disco
+C 0x1922 si no, hasta 6
+C 0x1925 duracion + 7 - velocidad / 16
+C 0x1927 el tope
+C 0x192B cuanto mas corre, menos dura
+L 0x192E arma_atleta Las cuatro piezas del dibujo: donde estan sus sprites y de que color van
+C 0x192E aqui se dejan los doce colores
+C 0x1934 atleta 1
+C 0x1938 las cuatro direcciones de sus piezas
+C 0x1940 el pie que pisa suena distinto: sonido 2
+C 0x1942 A = el sonido
+C 0x1944 atleta 2
+C 0x194C sonido 3
+L 0x194D pon_pieza_a Primera pieza, cabeza y tronco: cuatro sprites
+C 0x1951 donde esta dibujada
+C 0x1954 y sus cuatro colores
+C 0x1958 bits 7 y 6: 0, reparto normal
+C 0x195D reparto 1
+L 0x195F pon_pieza_b Segunda pieza: dos sprites
+C 0x195F B = el reparto, de momento
+C 0x1967 el byte de la segunda pieza
+C 0x1969 0x3F: no hay
+C 0x196B no hay
+C 0x196D si la primera pieza era la 4 o la 6
+C 0x196E E es la primera pieza
+C 0x1972 reparto 2
+C 0x1974 no es
+C 0x1976 reparto 3
+L 0x1977 pon_pieza_c Tercera pieza: dos sprites, o cuatro si no hay segunda
+C 0x197E y sus colores
+C 0x1981 cuarta pieza, las piernas: cuatro sprites
+C 0x198A la prueba
+C 0x198B en la portada no suenan los pasos
+C 0x198F el byte de las piernas
+C 0x1991 para que los dos unos sean ceros
+C 0x1992 bits 7 y 6 de la ultima pieza: los dos a uno en los demas dibujos
+C 0x1994 no toca
+C 0x1996 suena el paso
+C 0x1997 0xE2FE
+L 0x199A aplica_dibujo Pone el reparto y los colores
+C 0x199D ix+26: el reparto
+C 0x19A1 los sprites
+C 0x19A4 bit 4: cual de las dos copias de dibujos se esta viendo
+C 0x19A8 el otro juego de dibujos: se escribe en el que no se ve
+L 0x19AF aplica_sprite Un sprite: numero de dibujo y color
+C 0x19AF que dibujo tenia
+C 0x19B3 el otro
+C 0x19B6 bit de los 32 puntos, si hace falta
+C 0x19BA el siguiente color
+C 0x19BB color
+C 0x19C3 ha hecho falta
+C 0x19C5 no
+C 0x19C7 entonces la X lleva 32 mas
+L 0x19CE pieza Busca la pieza en la tabla HL y guarda su direccion. Pieza 0x3F: ninguna
+C 0x19CF el byte que toca
+C 0x19D0 seis bits
+C 0x19D3 E = el de antes, D = este
+C 0x19D9 dos bytes por pieza
+C 0x19DB no hay
+C 0x19DF la palabra 0x19E5: alli hay un cero, el del `ld (iy+000h),a` de aqui debajo, que vale de dibujo vacio
+C 0x19E3 a la lista de direcciones
+C 0x19EA byte alto
+L 0x19F0 colores_pieza Copia los cuatro colores que dicen los bits 7 y 6 del dibujo
+C 0x19F0 la lista de colores de la pieza
+C 0x19F6 la lista del color siguiente
+C 0x19FA el mismo byte
+C 0x19FD de 0 a 3, por cuatro
+C 0x1A03 cual de los cuatro
+C 0x1A07 cuatro sprites
+D 0x1A0A 0x1A0C pieza_vacia Apunta a 0x19E5, donde hay un cero en medio de una instruccion
+F 0x1A0A w1
+D 0x1A0C 0x1A12 colores_1 Donde estan los colores del atleta 1: primera pieza, las dos de en medio y la ultima
+F 0x1A0C w3
+D 0x1A12 0x1A18 colores_2 Los del atleta 2
+F 0x1A12 w3
+D 0x1A18 0x1A28 colores_1a Atleta 1, primera pieza: cuatro juegos de cuatro colores
+F 0x1A18 4
+D 0x1A28 0x1A38 colores_2a Atleta 2, primera pieza
+F 0x1A28 4
+D 0x1A38 0x1A48 colores_1b Atleta 1, segunda y tercera
+F 0x1A38 4
+D 0x1A48 0x1A58 colores_2b Atleta 2, segunda y tercera
+F 0x1A48 4
+D 0x1A58 0x1A68 colores_1c Atleta 1, cuarta pieza
+F 0x1A58 4
+D 0x1A68 0x1A78 colores_2c Atleta 2, cuarta pieza
+F 0x1A68 4
+D 0x1A78 0x1AD8 repartos Cuatro repartos de doce sprites: X e Y de cada uno respecto al atleta
+F 0x1A78 8
+D 0x1AD8 0x1AE4 desplazamientos Seis desplazamientos del atleta entero (0xE2D6), en X e Y
+F 0x1AD8 2
+D 0x1AE4 0x1AF3 ficha_lanzador Peso y disco: como la ficha 1, con la primera linea 64 puntos mas alla
+F 0x1AE4 15
+D 0x1AF3 0x1B02 ficha_1 Atleta 1: estado, gravedad, velocidad y altura (Y 0x61), avance y X (0x1E), guion y distancia a la primera linea
+F 0x1AF3 15
+D 0x1B02 0x1B11 ficha_2 Atleta 2 en las carreras: igual, con la Y a 0x2F
+F 0x1B02 15
+D 0x1B11 0x1B13 ficha_marca_2 La raya del suelo de la calle de arriba, la del atleta 2: activa y a que altura
+F 0x1B11 2
+D 0x1B13 0x1B15 ficha_marca_1 La de la calle de abajo, la del atleta 1
+F 0x1B13 2
+D 0x1B15 0x1B17 ficha_liston En altura y pertiga, el liston en lugar de la marca. El tercer byte que se copia es la rutina de al lado
+F 0x1B15 2
+L 0x1B17 coloca_carrera 100, 400, 110 vallas y 1500 metros: los dos atletas y sus marcas
+C 0x1B17 el atleta 1
+C 0x1B1A el guion y la ficha
+C 0x1B1D en 1500 metros
+C 0x1B23 la primera marca del suelo
+C 0x1B26 y su guion
+C 0x1B29 y el atleta 2
+C 0x1B2F lo mismo
+L 0x1B35 fondo_1500 En los 1500 metros se cansan menos
+C 0x1B38 en las demas nada
+C 0x1B39 bit 4: se pierde velocidad siete veces mas despacio
+C 0x1B3D la carrera empieza en el cuadro siguiente
+D 0x1B40 0x1B4A guion_carrera_1 da_la_salida / esperar / postura 2 / fin_1 / se acabo
+F 0x1B40 1,w1,1,2,1,w1,1
+D 0x1B4A 0x1B51 guion_carrera_2 esperar / postura 2 / fin_2 / se acabo
+F 0x1B4A 1,2,1,w1,1
+B 0x1B51 ===== LO QUE PASA CADA DIEZ METROS =====
+L 0x1B51 marca_1 El atleta 1 ha pasado una linea: prepara la siguiente
+C 0x1B51 se le suman dos bytes por prueba
+L 0x1B54 marca_1_sigue La tabla empieza en la prueba 1; estos dos bytes son el `jr` que salta por encima
+D 0x1B56 0x1B6A tabla_marca_1 Las diez pruebas, atleta 1
+F 0x1B56 w1
+L 0x1B6A marca_vallas_1 Vallas: la decima es la ultima
+C 0x1B6A una mas
+C 0x1B6D ha sido la ultima
+C 0x1B6F otra valla
+C 0x1B72 la siguiente valla
+L 0x1B77 marca_100_1 100 metros
+C 0x1B77 1 = 100
+L 0x1B7B marca_1500_1 1500 metros
+C 0x1B7D y salta a lo comun
+L 0x1B7F marca_400_1 400 metros
+L 0x1B81 marca_metros_1 Suma diez metros y pone cartel, salvo en la meta
+C 0x1B84 la meta no lleva cartel
+L 0x1B86 pon_cartel_1 Pone el cartel de los metros
+C 0x1B89 el cartel
+L 0x1B8E marca_tiro_1 Peso y disco: de diez en diez desde cero
+C 0x1B91 siempre lleva cartel: aqui no hay meta
+L 0x1B93 marca_jabalina_1 Longitud y jabalina: antes de saltar cuenta hacia atras
+C 0x1B94 bit 4: ya ha saltado o lanzado
+C 0x1B98 lo que falta para la linea
+L 0x1B9D pon_marca_1 Pone la raya del suelo y la prepara
+C 0x1BA3 prepara la raya
+L 0x1BA6 marca_2 El atleta 2 ha pasado una linea
+L 0x1BA9 marca_comun 48 cuadros despues el boton vuelve a valer (reloj 0xE045)
+C 0x1BAE con la prueba como indice
+D 0x1BB1 0x1BC5 tabla_marca_2 Las diez pruebas, atleta 2
+F 0x1BB1 w1
+L 0x1BC5 marca_salto_1 Altura y pertiga: los metros que faltan; en cero, el liston
+C 0x1BCA el liston en vez de la raya
+L 0x1BCD copia_marca_1 A la ficha del atleta 1
+L 0x1BD2 marca_vallas_2 Las vallas del atleta 2
+C 0x1BD5 la decima
+C 0x1BDA la siguiente
+L 0x1BDD copia_valla Cuatro bytes
+L 0x1BE1 marca_100_2 100 metros
+C 0x1BE1 1 = 100
+L 0x1BE5 marca_1500_2 1500 metros
+C 0x1BE5 1500
+L 0x1BE9 marca_400_2 400 metros
+C 0x1BE9 400
+L 0x1BEB marca_metros_2 Suma diez metros y pone cartel, salvo en la meta
+C 0x1BEE la meta
+L 0x1BF5 pon_cartel_2 El cartel del atleta 2 en las pruebas de campo
+L 0x1BF8 copia_cartel_2 A la ficha del atleta 2
+C 0x1BF8 ix+83 del 2
+L 0x1BFB copia_9 Nueve bytes
+L 0x1BFF marca_tiro_2 Peso y disco, atleta 2
+C 0x1C02 siempre con cartel
+L 0x1C04 marca_jabalina_2 Longitud y jabalina, atleta 2
+C 0x1C0C aun faltan
+L 0x1C0E pon_marca_campo_2 En las de campo, en la misma calle que el 1
+L 0x1C13 pon_marca_2 En las carreras, en la calle de arriba
+L 0x1C16 pon_marca_2_hl Copia la marca y la prepara
+C 0x1C19 prepara la raya
+L 0x1C1C marca_salto_2 Altura y pertiga, atleta 2
+C 0x1C1F aun faltan
+L 0x1C24 copia_marca_2 A la ficha del atleta 2
+L 0x1C27 copia_3 Tres bytes
+C 0x1C27 los tres bytes
+L 0x1C29 copia_c C bytes de HL a DE
+L 0x1C2C resta_metros_1 Diez metros menos. Z al llegar a la linea
+C 0x1C30 BCD: 30, 20, 10, 0
+C 0x1C33 en cero
+L 0x1C36 suma_valla_1 Una valla mas. Z tras la decima
+C 0x1C39 0xE2BE
+C 0x1C3D once: no hay mas
+L 0x1C40 suma_metros_1 Diez metros mas. Z si son los de la meta (C, en centenas)
+C 0x1C46 la cuenta nueva
+C 0x1C4A 1300: empieza el sprint
+C 0x1C4F se acaba la parte tranquila
+C 0x1C52 100, 400 o 1500
+C 0x1C53 la meta
+L 0x1C54 cartel_nuevo_1 Pide dibujar las cifras del cartel 1
+C 0x1C57 0xE036, bit 6
+L 0x1C5A resta_metros_2 Lo mismo para el atleta 2
+C 0x1C5A 0xE2C0
+C 0x1C5E BCD: diez menos
+C 0x1C61 en cero
+L 0x1C64 suma_valla_2 Una valla mas, atleta 2
+C 0x1C67 una mas
+C 0x1C6B no hay mas
+L 0x1C6E suma_metros_2 Diez metros mas, atleta 2
+C 0x1C78 1300
+C 0x1C80 100, 400 o 1500
+C 0x1C81 la meta
+L 0x1C82 cartel_nuevo_2 Pide dibujar las cifras del cartel 2
+C 0x1C85 0xE036, bit 7
+L 0x1C88 sprint Ultimos 200 metros de los 1500: vuelve a cansarse como en las demas y sale SPRINT
+C 0x1C8A atleta 1 o 2
+C 0x1C91 0xE037, bit 0
+L 0x1C94 sprint_2 El del atleta 2
+C 0x1C94 0xE037, bit 1
+L 0x1C97 mas_diez HL + 10 en BCD. A los 1300 el suelo pasa mas deprisa
+C 0x1C98 en decimal
+C 0x1C9D lo que se lleve
+C 0x1CA0 1300
+C 0x1CA2 aun no
+C 0x1CA3 divisor 47 en vez de 69
+D 0x1CA9 0x1CB2 cartel_1_ini Cartel del atleta 1: activo, y dos sprites (Y, X, dibujo y color)
+F 0x1CA9 1,4
+D 0x1CB2 0x1CBB cartel_2_ini Cartel del atleta 2 en las carreras
+F 0x1CB2 1,4
+D 0x1CBB 0x1CC4 cartel_2_campo Cartel del atleta 2 en las de campo
+F 0x1CBB 1,4
+D 0x1CC4 0x1CC7 valla_1_ini Valla de la calle de abajo: fila, X y estado
+F 0x1CC4 3
+D 0x1CC7 0x1CCA valla_2_ini Valla de la calle de arriba. El cuarto byte que se copia es de lo que viene detras
+F 0x1CC7 3
+B 0x1CCA ===== COLOCAR A CADA ATLETA =====
+L 0x1CCA lanzador_1 Atleta 1 en peso y disco
+C 0x1CCD y como los demas
+L 0x1CCF saltador_1 Atleta 1 en las demas pruebas de campo
+L 0x1CD2 atleta_y_marca_1 Coloca al atleta y los metros del primer cartel
+C 0x1CD5 los metros del cartel
+L 0x1CD7 corredor_1 Atleta 1 en las carreras, sin postura
+C 0x1CD7 quieto hasta que haya guion
+L 0x1CDC ficha_atleta_1 Copia la ficha HL, con el guion DE y la postura A
+C 0x1CDC la postura
+C 0x1CDD el guion
+C 0x1CE1 IX = el atleta
+C 0x1CE5 el guion, en ix+12
+C 0x1CE9 postura y sprites
+L 0x1CEC lanzador_2 Atleta 2 en peso y disco
+C 0x1CEF y como los demas
+L 0x1CF1 saltador_2 Atleta 2 en las demas de campo
+L 0x1CF4 atleta_y_marca_2 Coloca al atleta 2
+L 0x1CF7 primeros_metros Los metros que faltan para la linea: 30 en longitud, 20 en altura, pertiga y jabalina, 0 en peso y disco
+C 0x1CF7 la misma tabla que da la velocidad al rival en las carreras
+C 0x1CFB sin centenas
+C 0x1CFE los del atleta 1
+C 0x1D01 y los del 2
+D 0x1D05 0x1D0A sin_uso_1D05 `ld hl,ficha_1 / jr 1D0D`: otra entrada a la rutina de abajo que nadie llama ni apunta
+F 0x1D05 5
+L 0x1D0A corredor_2 Atleta 2 en las carreras
+L 0x1D0F ficha_atleta_2 Copia la ficha HL en el atleta 2
+C 0x1D0F la postura
+C 0x1D10 el guion
+C 0x1D11 ficha del atleta 2
+C 0x1D17 bit 6: es el 2
+C 0x1D1C ix+12
+C 0x1D20 postura y sprites
+L 0x1D23 copia_ficha Quince bytes y la distancia a la primera linea
+C 0x1D23 la ficha
+C 0x1D26 quince bytes
+C 0x1D2A y la primera raya
+L 0x1D2D coloca_longitud Salto de longitud: el atleta del turno
+C 0x1D30 es el turno del 2
+C 0x1D32 postura 0
+C 0x1D3A postura 0
+D 0x1D42 0x1D4C guion_longitud_1 espera_salida_1 / llama a guion_salto / fin_1 / se acabo
+F 0x1D42 1,w1,1,w1,1,w1,1
+D 0x1D4C 0x1D56 guion_longitud_2 espera_salida_2 / llama a guion_salto / fin_2 / se acabo
+F 0x1D4C 1,w1,1,w1,1,w1,1
+D 0x1D56 0x1D5C guion_salto esperar / si aun no ha saltado, a guion_pasado / esperar / volver
+F 0x1D56 1,1,w1,2
+D 0x1D5C 0x1D5F guion_pasado postura 2 / volver
+F 0x1D5C 2,1
+L 0x1D5F coloca_disco Disco: gira una vuelta mas larga
+C 0x1D61 0xE2B4 = 1
+C 0x1D64 lo demas es comun
+L 0x1D66 coloca_peso Peso
+C 0x1D68 desplazamiento 5: ocho puntos mas abajo
+L 0x1D6B coloca_tiro Peso y disco: el atleta del turno
+C 0x1D6E es el turno del 2
+C 0x1D70 14 o 15
+C 0x1D79 dibujo 0xF8 en negro para el objeto que se lanza
+C 0x1D7F y la raya
+L 0x1D82 postura_tiro A = 14 en el peso y 15 en el disco
+C 0x1D88 peso
+L 0x1D8C coloca_tiro_2 El atleta 2
+C 0x1D8F su guion
+C 0x1D95 dibujo 0xF8, negro
+C 0x1D98 lo mismo en su ficha
+C 0x1D9B la raya, en la misma calle
+D 0x1D9E 0x1DA8 guion_tiro_1 espera_salida_1 / llama a guion_lanza / fin_1 / se acabo
+F 0x1D9E 1,w1,1,w1,1,w1,1
+D 0x1DA8 0x1DB2 guion_tiro_2 espera_salida_2 / llama a guion_lanza / fin_2 / se acabo
+F 0x1DA8 1,w1,1,w1,1,w1,1
+D 0x1DB2 0x1DB8 guion_lanza esperar / si aun no ha lanzado, a guion_tiro_nulo / esperar / volver
+F 0x1DB2 1,1,w1,2
+D 0x1DB8 0x1DC0 guion_tiro_nulo postura 14 / si es el peso, al final / postura 15 / volver
+F 0x1DB8 2,1,w1,2,1
+L 0x1DC0 coloca_salto_pertiga Pertiga: como la altura, con 0xE2B4 a 1
+L 0x1DC5 coloca_salto_altura Altura y pertiga: el atleta del turno
+C 0x1DC5 bit 0 de 0xE2C3: los dos atletas llevan la misma cuenta de suelo
+C 0x1DCA altura del liston y sus puntos
+C 0x1DD0 es el turno del 2
+L 0x1DDB postura_altura A = 0 en altura y 21, con la pertiga, en la otra
+C 0x1DDB 0xE2B4: 1 en la pertiga
+C 0x1DE2 postura 21
+L 0x1DE5 coloca_altura_2 El atleta 2
+D 0x1DEE 0x1DFD guion_altura_1 espera_salida_1 / esperar / si aun no ha saltado, dos ordenes mas alla / esperar / pasa_1 / fin_1 / se acabo
+F 0x1DEE 1,w1,1,1,w1,1,1,w1,1,w1,1
+D 0x1DFD 0x1E0C guion_altura_2 Lo mismo con las rutinas del atleta 2
+F 0x1DFD 1,w1,1,1,w1,1,1,w1,1,w1,1
+L 0x1E0C pon_altura Altura del liston para el rotulo (0xE2CC) y puntos que vale (0xE2CA)
+C 0x1E0D salto de altura
+C 0x1E0F sus puntos
+C 0x1E12 10 y de dos en dos: 1,20 la primera
+C 0x1E14 es la altura
+C 0x1E16 pertiga
+C 0x1E19 28 y de dos en dos: 3,00 la primera
+C 0x1E1B 0xE2D7: por que altura va
+C 0x1E1F una vez mas que alturas pasadas
+L 0x1E22 suma_20_cm 20 cm por altura, en BCD
+C 0x1E22 dos decimetros
+C 0x1E27 L = decimetros
+C 0x1E29 una cifra a la izquierda: centimetros a cero
+C 0x1E2D minuto y segundos para el crono; aqui, metros y centimetros
+C 0x1E30 HL = la tabla
+C 0x1E31 los puntos de esa altura
+C 0x1E33 cuatro cifras BCD
+L 0x1E3B pasa_1 Si el salto vale, el atleta 1 ha pasado la altura
+C 0x1E3C bit 3
+C 0x1E3E no la ha pasado
+C 0x1E42 bit 0 de 0xE02E
+L 0x1E45 pasa_2 Lo mismo para el atleta 2
+C 0x1E48 no la ha pasado
+C 0x1E4C bit 1
+D 0x1E4F 0x1E5D puntos_altura Puntos de cada altura, de 1,20 a 2,40 m, en BCD
+F 0x1E4F w7
+D 0x1E5D 0x1E75 puntos_pertiga Puntos de cada altura, de 3,00 a 5,20 m, en BCD
+F 0x1E5D w6
+L 0x1E75 coloca_jabalina Jabalina: el atleta del turno, postura 18
+C 0x1E78 es el turno del 2
+C 0x1E7A postura 18
+L 0x1E82 coloca_jabalina_2 El atleta 2
+C 0x1E82 postura 18
+D 0x1E8A 0x1E94 guion_jabalina_1 espera_salida_1 / llama a guion_tira / fin_1 / se acabo
+F 0x1E8A 1,w1,1,w1,1,w1,1
+D 0x1E94 0x1E9E guion_jabalina_2 espera_salida_2 / llama a guion_tira / fin_2 / se acabo
+F 0x1E94 1,w1,1,w1,1,w1,1
+D 0x1E9E 0x1EA4 guion_tira esperar / si aun no ha lanzado, a guion_tira_nulo / esperar / volver
+F 0x1E9E 1,1,w1,1
+D 0x1EA4 0x1EA7 guion_tira_nulo postura 18 / volver
+F 0x1EA4 2,1
+B 0x1EA7 ===== LOS GUIONES DE LOS ATLETAS =====
+L 0x1EA7 guion Sigue el guion del atleta IX si no esta esperando
+C 0x1EAA bit 7, en escena, y bit 5, el guion puede seguir
+C 0x1EAE duerme o no esta
+L 0x1EAF guion_sigue DE = por donde va
+C 0x1EB2 ix+12 e ix+13
+L 0x1EB5 guion_orden Lee la orden y salta a su rutina (tabla 0x1F23)
+C 0x1EBA salta a la orden; HL es la tabla
+L 0x1EBD orden_llama Orden 3: llama a una rutina del juego y sigue
+L 0x1EC0 orden_llama_hl HL = la rutina
+C 0x1EC0 guarda por donde va
+C 0x1EC3 `call (hl)`
+C 0x1EC6 y otra
+L 0x1EC8 orden_postura Orden 2: pone la postura del byte siguiente
+C 0x1ECE la de ahora
+C 0x1ED1 desde el primer dibujo
+C 0x1ED4 y la pedida
+L 0x1ED7 orden_acaba Guarda por donde va y pasa a la orden siguiente
+C 0x1EDA la siguiente
+L 0x1EDC orden_guion Orden 7: llama a otro guion
+C 0x1EDF aqui se vuelve
+C 0x1EE6 la primera del otro guion
+L 0x1EE8 orden_vuelve Orden 8: vuelve del guion llamado
+C 0x1EEE la que sigue al llamarlo
+L 0x1EF0 orden_si_no_ha_saltado Orden 4: salta a otro punto del guion si aun no se ha saltado o lanzado
+C 0x1EF3 bit 4 de 0xE033
+L 0x1EF8 elige_salto NZ: sigue. Z: salta a HL
+C 0x1EF8 DE sigue en su sitio
+C 0x1EFA DE = el destino
+L 0x1EFD orden_llama_si Orden 5: llama a la rutina solo si 0xE2B4 no es cero. Ningun guion la usa
+C 0x1F04 no la llama
+C 0x1F06 la llama
+L 0x1F08 orden_si_cero Orden 6: salta si 0xE2B4 es cero (peso, no disco)
+C 0x1F0F lo mismo que la orden 4
+L 0x1F11 palabra_guion HL = la palabra que sigue en el guion
+C 0x1F11 primero el byte bajo
+C 0x1F14 y el alto
+C 0x1F16 HL = la palabra
+L 0x1F18 orden_espera Orden 1: el guion se para hasta que otra rutina ponga el bit 5
+L 0x1F1C guarda_guion Guarda por donde va el guion
+C 0x1F1C ix+12
+L 0x1F22 orden_fin Orden 0: el guion ha terminado (un `ret`)
+D 0x1F23 0x1F35 tabla_guion Las nueve ordenes
+F 0x1F23 w1
+B 0x1F35 ===== LOS ATLETAS A LA VRAM =====
+L 0x1F35 atleta_1_a_vram Cartel, dibujos y sprites del atleta 1
+C 0x1F35 los dos sprites del cartel
+C 0x1F38 sprites 28 y 29
+C 0x1F3E un cuadro menos para el dibujo siguiente
+C 0x1F43 ya esta a cero
+C 0x1F46 ix+31
+C 0x1F47 bit 7: dibujos nuevos
+C 0x1F49 no ha cambiado de dibujo
+C 0x1F4B bit 4: en cual de los dos sitios van
+C 0x1F4D sprites 0x00 a 0x2F
+C 0x1F52 sprites 0x30 a 0x5F
+C 0x1F55 cambia al otro y quita el bit 7
+C 0x1F56 0xD0: bits 7, 6 y 4
+C 0x1F5A las cuatro piezas
+C 0x1F61 y sus doce sprites
+L 0x1F66 atleta_2_a_vram Lo mismo para el atleta 2
+C 0x1F69 sprites 14 y 15
+C 0x1F6F ix+30 del 2
+C 0x1F7C bit 4: en cual de los dos sitios van
+C 0x1F7E sprites 0x60 a 0x8F
+C 0x1F83 sprites 0x90 a 0xBF
+C 0x1F87 cambia al otro y quita el bit 7
+C 0x1F8B las piezas del 2
+C 0x1F92 sprites 2 a 13
+L 0x1F95 sprites_si_cambian 48 bytes a la tabla de atributos si el bit 6 lo pide
+C 0x1F97 no ha cambiado
+C 0x1F98 atendido
+L 0x1F9D bytes_siguientes Los BC bytes que siguen a HL
+C 0x1F9D detras de las marcas
+L 0x1FA1 piezas_a_vram Desempaqueta las cuatro piezas seguidas: 384 bytes, doce sprites
+C 0x1FA4 DE = la lista
+C 0x1FA5 una a una, y la cuarta cae en la rutina de abajo
+L 0x1FAE pieza_a_vram Una pieza: su direccion esta en la lista
+C 0x1FAE HL = la lista
+C 0x1FB3 HL = la pieza, DE = la lista
+L 0x1FB4 desempaqueta_vram Desempaqueta HL en la VRAM. 0n: n ceros. 4n: n bytes tal cual. 8n: n unos. Cn v: n veces v. 00: fin
+C 0x1FB4 seis bits de cuenta
+C 0x1FB5 cuantos
+C 0x1FBA fin
+C 0x1FBB los dos bits altos
+C 0x1FBD ceros
+C 0x1FBF 8n
+C 0x1FC2 Cn: el valor
+C 0x1FC4 A veces N
+L 0x1FC6 tal_cual 4n: los bytes que siguen
+C 0x1FC9 el puerto de datos
+C 0x1FCB da tiempo al VDP
+C 0x1FD1 otra orden
+L 0x1FD3 unos 8n: 0xFF
+L 0x1FD5 repite_vram El mismo valor N veces
+C 0x1FD5 da tiempo al VDP
+C 0x1FDA otra orden
+L 0x1FDC ocho_si_cambian Ocho bytes a la tabla de atributos si el bit 6 lo pide
+C 0x1FDE nada que mandar
+B 0x1FE6 ===== AVANZAR POR LA PISTA =====
+L 0x1FE6 avanza Avanzan los dos atletas con la velocidad que llevan
+C 0x1FE7 el 1 corre, sigue en la prueba o hay algo en el aire
+C 0x1FEB menos de dos encendidos
+C 0x1FF4 bit 0: la cuenta de suelo del 2 es la misma
+C 0x1FF8 no
+C 0x1FFA lo recorrido
+C 0x1FFB lo recorrido por el 2
+C 0x2003 lo mismo para el 2
+C 0x2007 menos de dos encendidos
+C 0x2010 y al reves
+C 0x2014 no
+C 0x2017 lo recorrido por el 1
+C 0x201E separa a los atletas en la pantalla, segun la prueba
+D 0x2024 0x203A tabla_separa Tabla por pruebas, desde la portada: nada en longitud, peso, disco y jabalina
+F 0x2024 w1
+L 0x203A avanza_atleta Lo que avanza el atleta IX en un cuadro: velocidad x 512 / divisor de la prueba, en 1/256 de punto
+C 0x203D bit 3: el suelo esta parado
+C 0x203F no se avanza
+C 0x2040 ix+16
+C 0x2044 parado del todo
+C 0x2046 velocidad por 16
+C 0x204A por dos, cuatro veces
+C 0x204D entre el divisor de 0xE2C2
+C 0x2050 DE = el dividendo
+C 0x2055 BC = el divisor
+C 0x2056 division de 16 bits a mano
+C 0x2058 un bit del dividendo
+C 0x205B el resto
+C 0x205F cabe
+C 0x2061 no cabe
+C 0x2064 un uno al cociente
+C 0x2065 el resto bueno
+C 0x2067 dieciseis vueltas
+C 0x2069 HL = el cociente
+C 0x206A por 32
+C 0x206C por dos, cinco veces
+C 0x2070 y como poco un punto entero
+C 0x2075 llega a un punto
+C 0x2077 256
+C 0x207A 0xE2D1: lo que se avanza
+C 0x2080 bit 5: peso y disco
+C 0x2082 a su paso
+C 0x2084 un octavo: en el circulo se mueven despacio
+C 0x2086 por dos, cinco veces
+C 0x2089 y fuera los ocho bits bajos
+L 0x208B suma_recorrido Suma HL a lo recorrido (24 bits, con la fraccion en ix+17)
+C 0x208B la fraccion
+C 0x2092 el acarreo de la fraccion
+C 0x209B y el del byte bajo
+C 0x20A0 B y HL en los registros alternativos, para copiarlos al otro
+C 0x20A8 bit 1: ya se ha acabado la carrera
+C 0x20AA no se mira la meta
+C 0x20AC solo corriendo o volando
+C 0x20AE no
+C 0x20B3 el guion ya esta en marcha
+C 0x20B4 la meta, o la raya de nulo
+C 0x20BA aun no
+C 0x20BE bits 5, 2 y 1: el guion sigue, el atleta desaparece y el paso va por tiempo
+C 0x20C0 ix+0
+C 0x20C3 sin fraccion
+L 0x20C8 marcas Si a alguno le ha pasado la raya que se acercaba, prepara la siguiente
+C 0x20CF el acarreo no: mira el signo
+C 0x20D9 atleta 2
+L 0x20DD mira_marca Calcula donde cae la raya siguiente. M si acaba de pasar
+C 0x20E2 no esta
+C 0x20E3 HL = la X de la raya
+C 0x20E6 BC = la X
+C 0x20E8 con 48 puntos de margen
+C 0x20ED sigue por delante
+C 0x20EE la siguiente, 320 puntos mas alla: diez metros
+C 0x20F1 mas lo que habia de distancia
+C 0x20F2 ix+14 e ix+15
+L 0x20F8 x_de_la_raya X de la raya = X del atleta + su distancia - lo recorrido
+C 0x20F8 los indicadores de quien llama
+C 0x2100 bit 7: se sigue al objeto lanzado
+C 0x2102 X del atleta
+C 0x2105 no se sigue al objeto
+C 0x2107 su X
+C 0x210C X - lo recorrido
+C 0x2114 mas la distancia a la raya
+C 0x2115 en ix+22
+L 0x211C juntos Las pruebas de uno en uno no separan a nadie
+L 0x211D separa_atletas Dos atletas en la misma pantalla: el que va por detras se dibuja mas a la izquierda
+C 0x2121 IY = el 2
+C 0x2128 X del atleta 1
+C 0x212B X del atleta 2
+L 0x212F calcula_separacion B y C = las X de los dos, entre los topes D y E
+C 0x212F lo que le saca el 1 al 2
+C 0x2135 los puntos enteros
+C 0x2138 con lo que se lleve de la fraccion
+C 0x2141 en puntos
+C 0x2146 las X de ahora
+C 0x2149 iguales: se quedan como estan
+C 0x214A de 16 a 112
+C 0x2150 bit 1: no se tocan
+C 0x2153 bit 2: parado ante el liston, de 30 a 255
+C 0x215A va por delante el 2
+C 0x215E mas de una pantalla
+C 0x215F el ancho que se puede usar
+C 0x2162 no caben los dos
+C 0x2163 el de detras se queda y el de delante avanza
+C 0x2168 salvo que no quepa: entonces retrocede el de detras
+C 0x216C aun cabe
+C 0x216E el de detras, al tope de la izquierda
+L 0x2170 tope_1 El primero, al tope
+L 0x2171 tope_b B al tope y C por detras
+C 0x2172 el de detras, donde le toque
+L 0x2175 delante_2 Lo mismo con el atleta 2 por delante
+C 0x2177 mas de 255 puntos
+C 0x2179 la diferencia, en positivo
+C 0x217C H = la diferencia
+C 0x2180 no caben
+C 0x2181 X del 1 mas la diferencia
+C 0x2186 X del 2 menos la diferencia
+C 0x2188 la del 1
+C 0x218A aun cabe
+C 0x218B el tope de la izquierda
+L 0x218E tope_2 El segundo, al tope
+L 0x218F tope_c C al tope y B por delante
+C 0x2190 el de delante
+B 0x2193 ===== LAS RAYAS DEL SUELO =====
+L 0x2193 rayas Prepara las rayas del suelo, cuatro filas en diagonal
+C 0x2194 bit 1: hay rayas
+L 0x219A raya_2 La del atleta 2
+C 0x219E bit 7: tiene raya
+C 0x21A2 no
+C 0x21A4 en las de campo comparten la del 1
+C 0x21A6 0xE030
+C 0x21A9 bit 1 de 0xE030: aun no se ha pintado la anterior
+C 0x21AB la anterior, sin pintar
+C 0x21AD el sitio de la raya del 2
+C 0x21B6 lista
+L 0x21B9 raya_1 La del atleta 1
+C 0x21BD bit 7: tiene raya
+C 0x21C1 no
+L 0x21C2 raya_1_ix La raya de IX en el sitio del atleta 1
+C 0x21C2 0xE030
+C 0x21C7 la anterior, sin pintar
+C 0x21C9 el sitio de la raya del 1
+C 0x21D2 que se pinte
+L 0x21D5 quita_raya La raya ya ha salido
+C 0x21D5 bit 7
+L 0x21D9 no_hay_raya Sin acarreo: nada que pintar
+C 0x21D9 acarreo a cero
+L 0x21DB monta_raya IY = cuatro filas de seis bytes: direccion y cuatro caracteres
+C 0x21DB la X de la linea
+C 0x21DE doce puntos a la derecha de la linea
+C 0x21E1 mas 12
+C 0x21E4 bit 2: hay un objeto en el aire
+C 0x21E6 no
+C 0x21E8 el ajuste para que caiga donde lo hace el objeto
+C 0x21EB la X, corregida
+C 0x21EF aun no ha entrado por la derecha
+C 0x21F0 fuera por la derecha
+C 0x21F3 dentro
+C 0x21F5 X
+C 0x21F8 saliendo por la izquierda
+C 0x21FA la ultima vez, ya fuera
+L 0x2200 raya_filas D = la fila, por ocho
+C 0x2200 ix+81
+C 0x2203 tabla de nombres
+C 0x2206 DE = la tabla, HL = la X
+C 0x2208 cuatro filas
+C 0x220A I = cesped, para el cuarto caracter
+C 0x2210 X
+C 0x2214 dentro de la pantalla
+C 0x2217 aun a la derecha de la pantalla
+C 0x221A columna 0
+C 0x221D los dos caracteres con la raya
+C 0x2220 en la ultima posicion solo se ve uno
+C 0x2222 A = el de la derecha
+C 0x2223 lo demas, cesped
+L 0x222B raya_dentro La raya cabe entera
+C 0x222C las cuatro casillas tienen que caber en la fila
+L 0x2232 raya_columna Direccion de la casilla
+L 0x2237 raya_a_la_derecha Aun no ha entrado por la derecha: cuatro de cesped en la columna 28
+C 0x2237 columna 28
+C 0x223C cesped
+L 0x2242 raya_dos Los dos caracteres de la raya y dos de cesped
+C 0x2244 se guarda en A alternativo
+C 0x2248 en el borde derecho se descartan los que no caben
+C 0x224A fila 29: se sale uno
+C 0x224F fila 30: otro
+C 0x2254 y otro
+C 0x225A cesped
+L 0x225C raya_guarda Guarda los cuatro caracteres
+C 0x225C primero
+C 0x2262 cuarto
+C 0x226B la fila siguiente
+C 0x226D a los registros de la X
+C 0x226F cuatro puntos a la derecha: asi sale inclinada
+C 0x2272 mas a la derecha
+C 0x2273 seis bytes por fila
+C 0x2279 acarreo: hay raya
+L 0x227B direccion_casilla Direccion de la casilla: fila D y columna A / 8, sobre BC
+C 0x227B la fila, por ocho
+C 0x227E por 32
+C 0x2280 la X entre ocho
+C 0x2283 la columna
+C 0x2285 mas la fila
+C 0x2287 mas la base
+L 0x228F pareja_raya H y L = los dos caracteres de la raya segun los tres bits bajos de la X
+C 0x2290 de 0 a 7
+C 0x2292 dos caracteres por posicion
+C 0x2293 desde el 0xF0
+C 0x2296 el que le sigue
+L 0x229A corre_caracteres Se sale uno por la derecha: los demas se corren un sitio
+C 0x229B el cuarto es el tercero
+C 0x229D el tercero, el segundo
+C 0x229E el segundo, el primero
+C 0x229F y el primero, cesped
+B 0x22A3 ===== GRAFICOS COMUNES =====
+L 0x22A3 graficos Carga en la VRAM letras, tribuna, rayas y colores
+C 0x22A3 los otros tres registros del VDP
+C 0x22A9 las letras, en el tercio de abajo
+C 0x22AF en el de en medio
+C 0x22B5 y en el de arriba
+C 0x22BB y detras, solo en el de arriba, el caracter 0x26 vacio: es cielo
+C 0x22BE cero, fin: la VRAM sigue donde estaba
+C 0x22C1 borra 679 bytes desde 0xE02F
+C 0x22C7 la raya del suelo
+C 0x22CA el original y siete copias
+C 0x22D0 ocho lineas
+C 0x22D8 las otras siete posiciones, un punto mas a la derecha cada una
+C 0x22DA media raya
+C 0x22DF la mitad izquierda
+C 0x22E6 y la derecha
+C 0x22E9 otra linea
+C 0x22ED ocho mas
+C 0x22F2 dieciseis caracteres con la raya del suelo en ocho posiciones
+C 0x22F8 y en el tercio de abajo
+C 0x22FE la barra de velocidad y sus adornos
+C 0x2301 siete caracteres
+C 0x2307 la tribuna viene detras
+C 0x2308 los ocho caracteres a medias de la barra
+C 0x230C la tribuna, a la RAM
+C 0x230F ocho veces 24 caracteres en el tercio de arriba
+C 0x2312 desde el caracter 0x40
+C 0x2315 ocho veces
+L 0x2317 tribuna_corrida Manda la tribuna y la corre un punto: ocho juegos de dibujos
+C 0x2317 192 bytes
+C 0x2319 0xE050
+C 0x2320 48 lineas de cuatro caracteres
+C 0x2322 un punto a la derecha
+C 0x2326 columna 2
+C 0x232A columna 3
+C 0x232E columna 4
+C 0x2332 lo que sale por la derecha
+C 0x2334 vuelve a entrar por la izquierda
+C 0x2338 otra linea
+C 0x233C otro juego
+C 0x233F los colores de la tribuna
+C 0x2345 B = 32
+L 0x2347 colores_tribuna 32 veces la misma lista: una linea azul y cinco amarillas
+C 0x234F la siguiente
+C 0x2351 colores de las letras de arriba
+C 0x2354 HL sigue en la lista de al lado
+C 0x2357 los del tercio de en medio
+C 0x235D y los del de abajo
+C 0x2363 el cesped detras de vallas y liston
+C 0x2366 y los mismos en el tercio de abajo
+L 0x236C colorea Colores desde HL en la direccion DE de la VRAM
+C 0x236C pone la direccion
+L 0x236F colorea_sigue Parejas: cuantos caracteres y de que color. Un cero acaba
+C 0x2371 cero: fin
+C 0x2373 E = cuantos
+L 0x2376 colorea_caracter Ocho bytes del mismo color
+C 0x2376 un caracter son ocho lineas
+C 0x237E la pareja siguiente
+L 0x2380 desempaqueta_ram Desempaqueta HL en 0xE050, con el mismo formato que desempaqueta_vram
+C 0x2380 0xE050
+L 0x2383 desempaqueta_de Lo mismo en la direccion DE
+C 0x2384 seis bits de cuenta
+C 0x2389 fin
+C 0x238C ceros
+C 0x238E 8n
+C 0x2391 Cn
+C 0x2398 4n
+C 0x239A otra orden
+L 0x239C unos_ram 0xFF
+L 0x239E repite_ram El mismo valor
+C 0x239F la siguiente
+L 0x23A5 letras Las 37 letras y signos, desde el caracter 1
+C 0x23A5 pone la direccion
+C 0x23A8 0x3BD8
+L 0x23AE rayas_a_vram 128 bytes de 0xE050
+C 0x23B1 128 bytes
+L 0x23B6 dibuja_barras Siete caracteres con una barra cada vez mas ancha, y el entero
+C 0x23B9 el primer punto
+C 0x23BB dos lineas en blanco y seis de barra
+C 0x23C0 las seis de barra
+C 0x23C4 ultima linea
+C 0x23C6 un punto mas ancha
+C 0x23C8 hasta llenarlo entero
+C 0x23CA el caracter lleno, dos veces
+L 0x23CD barras_a_vram Dos veces 64 bytes
+D 0x23D2 0x23D8 registros_vdp Registros 0, 3 y 4: SCREEN 2
+F 0x23D2 2
+D 0x23D8 0x23DA g_vacio Ocho ceros, empaquetados
+F 0x23D8 2
+L 0x23DA velocidad_tribuna A partir de velocidad 64 la tribuna pasa el doble de rapido
+C 0x23DB nadie en marcha
+C 0x23DE bit 7: aun no ha salido
+C 0x23E1 con un jugador manda el 1
+L 0x23E6 mira_vel_2 La del atleta 2
+C 0x23E9 y la mira
+L 0x23EB mira_vel_turno En las de campo, la del que tiene el turno
+L 0x23F0 mira_vel_1 La del atleta 1
+L 0x23F3 pon_vel_tribuna Bit 5 de 0xE02F: dos puntos cada vez
+C 0x23F6 64
+C 0x23FA deprisa
+C 0x23FD despacio
+D 0x2400 0x240A velocidad_o_metros En las carreras, la velocidad del rival (0x62, 0x60, 0x60 y 0x71); en las de campo, los metros que faltan para la linea
+F 0x2400 10
+D 0x240A 0x241A boton_desde Desde que punto del suelo vale el boton, de la longitud a la jabalina
+F 0x240A w8
+D 0x241A 0x2424 divisores Divisor de la velocidad en cada prueba: cuanto mas alto, mas cuesta avanzar
+F 0x241A 10
+D 0x2424 0x2438 metas La meta, o la linea desde la que se mide, en puntos: 32 por metro
+F 0x2424 w10
+D 0x2438 0x2443 tipos Bits de cada prueba, de la portada a los 1500 m (0xE034)
+F 0x2438 11
+D 0x2443 0x2457 puntos_base Carreras: puntos con el crono a cero, en BCD. Campo: lo que se suma, con signo
+F 0x2443 w10
+D 0x2457 0x246B puntos_por Carreras: puntos que se pierden por cuadro, en BCD con dos decimales. Campo: puntos por metro y si se divide entre dos
+F 0x2457 w10
+B 0x246B ===== PUNTOS Y MEDIDAS =====
+L 0x246B descuenta_puntos Una vez por cada cuadro pendiente: baja los puntos en las carreras o mide la distancia en las demas
+C 0x246B bit 0 de 0xE034
+C 0x246C altura y pertiga: los puntos los da el liston
+C 0x246F 0xE2AF: cuadros sin atender
+C 0x2474 al dia
+C 0x2476 vuelve aqui hasta ponerse al dia
+C 0x247A carreras
+C 0x247D IX = el del turno
+C 0x2480 ya ha caido: la marca no cambia
+C 0x2484 ya no se mide
+C 0x2485 la linea desde la que se mide
+C 0x2489 DE = la linea
+C 0x248A distancia en metros y centimetros
+C 0x248D 0xE2B6: la distancia en 1/256 de metro, para los puntos
+C 0x2491 el rotulo del jugador 2
+C 0x2495 el 1
+C 0x2498 o el del 1
+L 0x249B baja_puntos Carreras: puntos (0xE2CA, con dos decimales en 0xE2C9) menos los de la prueba, en BCD
+C 0x249B 0xE2BC
+C 0x249F los decimales
+C 0x24A2 decimales
+C 0x24A7 unidades y decenas
+C 0x24AC centenas y miles
+C 0x24B1 aun quedan
+C 0x24B2 cero y no baja mas
+C 0x24BB cero puntos para siempre
+B 0x24BC ===== LA PERTIGA EN MARCHA =====
+L 0x24BC pertiga_sin_fuerza Se ha quedado sin velocidad y vuelve al suelo: nulo
+C 0x24BC para el reloj 0xE042
+C 0x24BF 0xE033
+C 0x24C0 ya la habia soltado
+C 0x24C2 entonces es un vuelo, no una caida
+C 0x24C3 da el intento por hecho
+C 0x24C6 el salto no vale
+C 0x24C8 pide MISSED
+L 0x24CB pertiga_del_todo Doce pasos sin soltarla: sale volando y derriba el liston
+C 0x24CE y tira el liston
+L 0x24D1 suelta_pertiga El atleta suelta la pertiga: vuela con la velocidad que le quede
+C 0x24D1 los datos de este vuelo
+C 0x24D7 y la pertiga desaparece del dibujo
+C 0x24DA la velocidad, por cinco
+C 0x24DF v
+C 0x24E1 cuatro veces v
+C 0x24E3 cinco
+C 0x24E4 avance, en 1/256 de punto
+C 0x24EA ya ha saltado
+L 0x24ED pertiga_paso Un paso de la pertiga: sube si queda velocidad y baja si no. Lo llama el reloj 0xE042
+C 0x24ED 0xE031
+C 0x24F0 ya ha caido
+C 0x24F3 bit 1: la anterior aun no se ha dibujado
+C 0x24F5 no: a dibujar
+C 0x24F7 el cuadro que viene
+C 0x24FD IX = el del turno
+C 0x2500 0xE2BA: el paso, de 1 a 12
+C 0x2504 ha llegado al final sin soltar
+C 0x2509 bit 5: el jugador la ha soltado
+C 0x250D aun colgado
+C 0x2510 empieza el vuelo
+L 0x2516 pertiga_gasta Cada paso gasta 4 de velocidad
+C 0x2516 ix+16
+C 0x251B hacia arriba
+C 0x251D queda velocidad
+L 0x251F pertiga_cae Sin velocidad: hacia abajo
+C 0x2521 velocidad 3
+L 0x2523 pertiga_reloj Cuadros hasta el paso siguiente: 8 menos la velocidad entre 16
+C 0x2526 entre 16
+C 0x252A de 0 a 7
+C 0x252C de 0 a 7, al reves
+C 0x2533 el paso que toca
+C 0x2534 de vuelta en el suelo
+C 0x2536 lo apunta
+C 0x2537 ocho bytes por paso
+C 0x253D HL = los datos del paso
+C 0x2540 HL = 0x2574 + 8 veces el paso
+C 0x2544 inclinacion en X
+C 0x254C y en Y
+C 0x2552 puntos que mide
+C 0x2555 X e Y del atleta
+C 0x255A y su postura
+C 0x255E bit 1 de 0xE031: dibujarla
+C 0x2560 0xE033
+C 0x2563 suelto: el atleta ya no cuelga
+C 0x2564 X
+C 0x2567 Y
+C 0x256E cambia de postura
+C 0x2571 la postura, con su bit 7
+C 0x2572 bit 7: reparto de sprites distinto
+C 0x2574 no
+C 0x2576 desplazamiento 3
+L 0x2578 pertiga_ajuste 0xE2D6: seis puntos a la derecha
+D 0x257C 0x25DC pasos_pertiga Doce pasos: avance por punto en X y en Y (1/256), puntos que mide, X e Y del atleta y postura
+F 0x257C w2,4
+D 0x25DC 0x25E4 vuelo_pertiga El vuelo tras soltarla: ritmo, gravedad, cuadros, sin 256 mas, velocidad vertical y posturas
+F 0x25DC 4,w2
+D 0x25E4 0x25E9 posturas_vuelo Tres posturas
+F 0x25E4 1,w2
+D 0x25E9 0x25EC posturas_vuelo_n Que postura; el bit 7 dice que mueve los sprites
+F 0x25E9 3
+D 0x25EC 0x25EF posturas_vuelo_t En que cuadro
+F 0x25EC 3
+L 0x25EF distancia_cero Antes de la linea no hay distancia
+L 0x25F3 distancia Metros en H y centimetros en L (BCD) desde la linea DE. Sale DE = la distancia en 1/256 de metro
+C 0x25F3 lo recorrido
+C 0x25FA HL = puntos pasados de la linea
+C 0x25FC antes de la linea
+C 0x2600 con la fraccion
+C 0x2603 por ocho: de 32 a 256 por metro
+C 0x2606 HL por ocho, con los bits que entran de la fraccion
+C 0x2608 la distancia sin convertir
+C 0x2609 metros
+C 0x260D C = metros
+C 0x260E la parte que falta, por diez
+C 0x2611 los decimetros
+C 0x2612 la cifra, a la mitad alta
+C 0x2616 y otra vez: los centimetros
+C 0x2619 H = decimetro y L = centimetro
+C 0x261B H = metros
+C 0x261C DE = la distancia sin convertir
+L 0x261E por_diez HL = L x 10
+C 0x2622 por cuatro
+C 0x2625 por cinco y por dos
+L 0x2627 a_bcd A en BCD: una cifra en cada mitad
+C 0x2629 decenas
+C 0x262C otra decena
+C 0x262E lo que ha sobrado
+C 0x2630 a la mitad alta
+C 0x2638 las dos cifras juntas
+L 0x263A cero_puntos Nulo: cero puntos
+C 0x263A DE = 0
+L 0x263E calcula_puntos DE = los puntos de la prueba, en BCD
+C 0x263E HL = 0xE034
+C 0x263F en las carreras y con liston ya estan
+C 0x2644 carreras
+C 0x2647 bit 3: el salto vale
+C 0x2649 nulo
+C 0x264B altura y pertiga
+C 0x264D ya valen los de 0xE2CA
+C 0x264E salto de longitud
+C 0x2651 no es longitud
+C 0x2653 a menos de 1024 puntos del principio
+C 0x2659 no llega a dos metros: cero puntos
+C 0x265D cero
+C 0x265F lo que se suma, con signo
+C 0x2662 la constante
+C 0x2664 B = puntos por metro, C = 1 si hay que dividir entre dos
+C 0x2667 el factor
+C 0x266B la distancia en 1/256 de metro
+C 0x266F guarda la constante
+C 0x2670 24 bits
+C 0x2673 distancia x puntos por metro
+C 0x2676 B veces
+C 0x2678 fuera la fraccion
+C 0x267B mas la constante
+C 0x267D si sale negativo, cero
+C 0x2680 solo el peso
+C 0x2681 C no era 1
+C 0x2683 entre dos
+C 0x2687 a cuatro cifras BCD: primero las centenas
+C 0x268B de cien en cien
+C 0x268F otra centena
+C 0x2691 lo que ha sobrado
+C 0x2692 en D
+C 0x2697 y el resto en E
+B 0x269C ===== EL CRONO =====
+L 0x269C mas_una_decima Suma una decima al crono. Lo llama el reloj 0xE043 cada seis cuadros
+C 0x269D nadie corriendo
+C 0x26A1 las centesimas vuelven a cero
+C 0x26A4 0xE2CC: minutos, segundos (2) y decimas, en BCD
+C 0x26AB con lo que se lleve
+C 0x26AD segundos
+C 0x26B1 las decenas de segundo
+C 0x26B3 menos de sesenta
+C 0x26B8 un minuto
+C 0x26BA A + 10: 60 segundos pasan a 100
+C 0x26BC nueve minutos y 59,9 segundos: el crono se para
+C 0x26C1 bits 7 y 6 de 0xE038: cronos parados
+L 0x26C6 guarda_crono Guarda el crono y pide pintar los que corren
+C 0x26CB otras seis
+C 0x26D1 bit 6
+C 0x26D9 bit 7
+L 0x26DC marca_2_a_texto El crono, para el atleta 2
+L 0x26DF numero_2 Pasa HL a las siete casillas de la derecha
+C 0x26DF siete casillas
+C 0x26E2 0x1A: el caracter del cero
+C 0x26E5 ":" y "."
+C 0x26EB 0xE038
+C 0x26EE bit 3 de 0xE038
+L 0x26F1 crono_final_2 Fin del crono 2: la ultima cifra, a cero
+C 0x26F1 0xE037
+L 0x26F8 crono_final_1 Fin del crono 1
+C 0x26F8 0xE037
+L 0x26FD crono_1 El crono, para el atleta 1
+L 0x2700 numero_1 Pasa HL a las siete casillas de la izquierda
+C 0x2700 siete casillas
+C 0x2703 0x1A
+C 0x270C 0xE038
+C 0x270F bit 2 de 0xE038
+L 0x2712 numero_a_texto Escribe HL en BCD: como tiempo (1:23.4) o como metros (12.34)
+C 0x2713 una casilla en blanco
+C 0x2714 la primera, siempre
+C 0x2716 aun no ha salido ninguna cifra
+C 0x2718 en las de campo, metros
+C 0x271C son metros
+C 0x271E minutos
+C 0x271F los minutos
+C 0x2723 si hay minutos, los dos puntos
+C 0x2728 ":"
+C 0x272A o nada
+C 0x272C segundos
+C 0x272D decenas de segundo
+C 0x2730 desde aqui salen todos los ceros
+C 0x2732 las decimas
+C 0x2733 unidades de segundo
+C 0x2736 el punto
+C 0x2737 "."
+C 0x273B decimas; la que falta la pone el cuadro
+L 0x273E metros_a_texto Metros, punto y centimetros
+C 0x273F la casilla de delante
+C 0x2742 decenas de metro
+C 0x2748 unidades, aunque sean cero
+C 0x274C "."
+C 0x2751 decimetros
+C 0x2755 centimetros
+L 0x2757 cifra_alta La cifra de la mitad alta
+C 0x2757 a la mitad baja
+L 0x275B cifra Una cifra, sin ceros a la izquierda
+C 0x275D no es cero
+C 0x275F C = 1: ya ha salido alguna
+C 0x2761 ya ha salido alguna: se escribe
+C 0x2763 casilla en blanco
+L 0x2767 cifra_escribe B es el caracter del 0
+C 0x2767 ya ha salido alguna
+C 0x2769 el caracter
+B 0x276D ===== FIN DEL INTENTO =====
+L 0x276D fin_1 Atleta 1 en las de campo: si no ha saltado antes de la raya es nulo
+C 0x276E bit 4
+C 0x2772 ha llegado a la raya sin saltar
+L 0x2775 meta_1 El atleta 1 ha acabado: para, calcula sus puntos y los guarda
+C 0x2775 0xE032
+C 0x2776 bits 6 y 4 de 0xE032: ya no corre
+C 0x277A 0xE038: bits 6 y 4
+C 0x277D ni su crono ni su barra
+C 0x2784 lo comun
+L 0x2786 fin_2 Lo mismo para el atleta 2
+C 0x278B ha llegado a la raya sin saltar
+L 0x278E meta_2 El atleta 2 ha acabado
+C 0x278E 0xE032
+C 0x2793 0xE038: bits 7 y 5
+C 0x2796 su crono y su barra
+L 0x279D desaparece Bit 2 de ix+31: el atleta sale de la escena
+L 0x27A1 para_tribuna La tribuna deja de moverse
+C 0x27A1 0xE02F, bit 0
+L 0x27A7 pide_nulo Pide SCRATCH, o MISSED en altura y pertiga. B = 4 el jugador 1 y 8 el 2
+C 0x27AA 0xE036
+C 0x27AD SCRATCH
+C 0x27AF los bits de MISSED, dos mas a la izquierda
+C 0x27B1 junto a lo que hubiera
+L 0x27B4 puntua_1 Puntos del jugador 1: los escribe, guarda los mejores y suma el total
+C 0x27B4 los puntos
+C 0x27B8 cuatro cifras
+C 0x27BE un segundo despues salen (reloj 0xE048)
+C 0x27C0 0xE048
+C 0x27C4 los mejores de sus tres intentos
+C 0x27CA los de ahora no son mas
+C 0x27CC si
+C 0x27D0 0xE2EE: el total, por la cifra baja
+C 0x27D3 bit 0 y turno 5
+C 0x27D6 lo comun
+L 0x27D8 puntua_2 Lo mismo para el jugador 2
+C 0x27D8 los puntos
+C 0x27E4 0xE049
+C 0x27F0 si
+C 0x27F7 bit 1 y turno 6
+L 0x27FA suma_total Suma los mejores puntos al total de tres bytes BCD, si toca
+C 0x27FD todavia no
+C 0x27FE unidades y decenas
+C 0x2800 en decimal
+C 0x2804 centenas y miles
+C 0x2806 a su sitio
+C 0x2809 y la que se lleve
+L 0x280E compara_puntos Compara HL y DE
+C 0x280E primero los altos
+C 0x280F centenas y miles
+C 0x2812 decenas y unidades
+L 0x2814 puntos_a_texto DE en cuatro cifras. Bit 4 del atleta: 1000 puntos o mas
+C 0x2814 aun no ha salido ninguna cifra
+C 0x2817 de 1000 en adelante hay aplauso
+C 0x2819 el resultado, para el final
+C 0x281A miles
+C 0x281E centenas
+C 0x2822 decenas
+C 0x2825 las unidades salen siempre
+C 0x2828 unidades
+C 0x282C menos de 1000
+C 0x2830 menos de 1000
+L 0x2836 toca_sumar Z si hay que sumar: carreras, siempre; campo, al acabar el tercer intento
+C 0x2836 0xE02E, bits 0 y 1
+C 0x2839 acaba de pasar el liston: aun sigue
+C 0x283B carreras
+C 0x283E bit 7
+C 0x2840 carrera: se suma ya
+C 0x2841 el ultimo turno del jugador
+L 0x2846 totales Escribe los totales cuando la prueba ha acabado
+C 0x2846 0xE035
+C 0x284B aun no
+C 0x284C bit 4: fin del decatlon
+C 0x284E no es el final
+C 0x2850 0xE031
+C 0x2853 GAME OVER
+C 0x2857 0xE02F, bit 7: la franja de abajo vuelve a alternar logotipo y copyright
+C 0x2859 0xE030
+C 0x285C hace sitio arriba
+C 0x2861 el del jugador 1
+C 0x2867 0xE037, bit 2
+C 0x286F un jugador
+C 0x2873 el del 2
+C 0x287C 0xE037, bit 3
+L 0x287F total_a_texto Los tres bytes BCD de DE en seis caracteres
+C 0x2881 centenas de millar
+C 0x2884 decenas de millar
+C 0x2887 millares
+C 0x288A centenas
+C 0x288D decenas
+C 0x2890 la ultima cifra sale aunque sea cero
+L 0x2892 cifra_baja La mitad baja y avanza
+C 0x2894 y a escribirla
+L 0x2896 cifra_alta_total La mitad alta
+L 0x2897 cifra_alta_de_a La mitad alta de A
+C 0x2897 a la mitad baja
+L 0x289B cifra_total Una cifra sin ceros delante
+C 0x289D no es cero
+C 0x28A1 ya ha salido alguna
+C 0x28A3 en blanco
+L 0x28A7 cifra_total_escribe El caracter 0x1A es el cero
+C 0x28A9 0x1A
+B 0x28AE ===== EL BOTON DE SALTAR Y LANZAR =====
+L 0x28AE ha_saltado Marca el intento como valido y hecho, y deja seguir al guion
+C 0x28AE bit 5 del atleta
+L 0x28B2 marca_hecho Vale, ya ha saltado y el boton deja de contar
+C 0x28B2 0xE033
+C 0x28B3 vale
+C 0x28B5 ya ha saltado
+C 0x28B7 el boton ya no cuenta
+L 0x28BA boton_y_para A distinto de cero si el del turno pulsa el boton pudiendo. Deja de correr
+C 0x28BD le toca al 2
+C 0x28C2 no
+C 0x28C3 bit 4 de 0xE032: el 1 ya no corre
+C 0x28CA no
+C 0x28CB bit 3: el 2
+L 0x28CD sin_mando El mando ya no cuenta para la velocidad
+C 0x28CD 0xE038
+L 0x28D5 boton_1 Boton del jugador 1: distinto de cero si vale y lleva velocidad
+C 0x28D6 aun no vale
+C 0x28DA el 1 no corre
+C 0x28DC no
+C 0x28DD su mando
+C 0x28E0 cualquiera de los dos
+C 0x28E2 no
+C 0x28EA aun no ha llegado a donde se puede
+C 0x28EC y la velocidad no es cero
+C 0x28EF velocidad
+L 0x28F1 no_vale A = 0
+C 0x28F1 y Z
+L 0x28F3 boton_2 Boton del jugador 2
+C 0x28F6 aun no vale
+C 0x28FA no corre
+C 0x28FB su mando
+C 0x2900 no
+C 0x2908 aun no ha llegado
+L 0x290F desde_donde Acarreo si aun no ha llegado al punto desde el que vale el boton
+C 0x2910 la tabla de donde empieza a valer
+B 0x2918 ===== TECLADO Y MANDOS =====
+L 0x2918 lee_entradas Lee las teclas de menu y los dos mandos
+C 0x2918 las teclas de menu
+C 0x291E la tecla de la vez anterior
+C 0x2924 solo cuenta al cambiar
+C 0x2927 compara y apunta
+C 0x292A primer puerto
+C 0x292F el del jugador 1
+C 0x2935 un jugador: no hace falta mas
+C 0x2936 segundo puerto
+C 0x293B el del 2
+L 0x293F lee_menu A = 5 si se pulsa el 0, 2 el 1, 8 el 2, 6 RETURN, 9 SELECT y 15 STOP
+C 0x2942 seis teclas
+C 0x2944 elige la fila
+C 0x2946 sin tocar la mitad alta del puerto
+C 0x294A fila elegida
+C 0x294C lo que hay en ella
+C 0x294E uno lo pulsado
+C 0x294F esa tecla
+C 0x2951 su numero
+C 0x2953 esta es
+C 0x2956 ninguna
+D 0x2958 0x296A teclas_menu Fila del teclado, bit y numero que se le da
+F 0x2958 3
+L 0x296A lee_mando A = mando del puerto B (0 o 0x40): bit 2 izquierda, 3 derecha y 4 boton. Si no se mueve, vale el teclado
+C 0x296A registro 15 del PSG: elige puerto
+C 0x2972 y el resto de los bits como estan
+C 0x2975 registro 14: el mando
+C 0x2979 uno lo pulsado
+C 0x297C a uno lo pulsado
+C 0x2981 sin tocar
+C 0x2983 bit 4 de 0xE02E: se ha usado un mando
+C 0x2985 A = el mando
+L 0x2986 lee_teclado Sin mandos: cursores y barra espaciadora
+C 0x2986 si se ha usado un mando, el teclado ya no cuenta
+C 0x2988 nada
+C 0x2989 fila 8 del teclado
+C 0x2993 uno lo pulsado
+C 0x2994 los bits, donde los tiene un mando
+C 0x2996 B = la fila, girada
+C 0x2999 derecha y espacio
+C 0x299B C = derecha y espacio
+C 0x299D izquierda
+C 0x299F todo junto
+L 0x29A1 tecla_nueva Guarda la tecla en BC solo si ha cambiado
+C 0x29A1 la de ahora
+C 0x29A4 la de antes
+C 0x29A6 sigue igual
+B 0x29A9 ===== RELOJES =====
+L 0x29A9 atleta_del_turno IX = el atleta que tiene el turno
+C 0x29B0 el 1
+C 0x29B1 el 2
+L 0x29B6 boton_vale Reloj 0xE045: el boton ya vale
+C 0x29B6 0xE033, bit 6
+L 0x29BB reloj_vacio Relojes 0xE046 y 0xE047: al acabar no hacen nada
+L 0x29BC puntos_1_listos Reloj 0xE048: escribe los puntos del jugador 1
+C 0x29BF aun corre
+C 0x29C1 aun no se ha apartado
+C 0x29C5 bit 4 de 0xE037
+L 0x29C9 puntos_2_listos Reloj 0xE049: los del jugador 2
+C 0x29CC el guion del 2 ya ha acabado
+C 0x29D2 bit 5
+L 0x29D4 aplauso Con 1000 puntos o mas, sonido 1
+C 0x29D6 no llega a 1000
+L 0x29DD y_totales Y los totales, si la prueba ha acabado
+L 0x29E0 atiende_relojes Hace lo que toque por cada reloj que haya llegado a cero
+C 0x29E0 los de segundos (0xE041)
+C 0x29E5 ninguno
+C 0x29E7 atendidos
+C 0x29EB 0xE04C: intento siguiente
+C 0x29F1 0xE04B: prueba siguiente
+C 0x29F6 0xE04A: otro minuto sin tocar nada
+C 0x29F9 y los de cuadros (0xE040)
+C 0x29FE ninguno
+C 0x2A00 atendidos
+C 0x2A04 0xE049: puntos del 2
+C 0x2A0A 0xE048: puntos del 1
+C 0x2A10 0xE047
+C 0x2A16 0xE046
+C 0x2A1C 0xE045: vale el boton
+C 0x2A22 0xE044: READY, SET, GO
+C 0x2A28 0xE043: una decima
+C 0x2A2D 0xE042: la pertiga
+L 0x2A31 descuenta_relojes Un cuadro menos en los ocho relojes de 0xE042 y, cada 60, un segundo menos en los tres de 0xE04A
+C 0x2A31 0xE040
+C 0x2A38 el bucle principal aun no ha atendido los anteriores
+C 0x2A3B bits en C
+C 0x2A3E 0xE041
+C 0x2A41 lo mismo con los de segundos
+C 0x2A45 0xE3C0: cuadros que faltan para el segundo
+C 0x2A46 aun no
+C 0x2A47 60
+C 0x2A49 0xE04A, 0xE04B y 0xE04C
+L 0x2A4E baja_relojes B relojes: un bit de C por cada uno que llega a cero
+C 0x2A4F parado
+C 0x2A53 aun le queda
+C 0x2A55 acarreo: ha llegado
+C 0x2A56 el bit entra por la derecha
+C 0x2A5C 0xE040 o 0xE041
+B 0x2A5E ===== ESCRIBIR EN LA VRAM =====
+L 0x2A5E llena_vram B veces el byte C desde DE
+L 0x2A63 sigue_llenando Lo mismo donde estaba
+C 0x2A63 A = el byte
+L 0x2A64 repite_a B veces el byte A
+C 0x2A64 da tiempo al VDP
+C 0x2A67 hasta B veces
+L 0x2A6A borra_rectangulo Rectangulo de D filas y E columnas con el byte A
+C 0x2A6A 32 casillas por fila
+C 0x2A6D la direccion de la fila
+C 0x2A71 E casillas
+C 0x2A75 la fila siguiente
+L 0x2A7A copia_a_vram BC bytes de HL a DE en la VRAM
+C 0x2A7D las tandas de 256
+C 0x2A7E la primera tanda, lo que sobre de 256
+C 0x2A82 las demas, enteras
+L 0x2A87 rectangulo Rectangulo de B filas y C columnas en HL. Los nombres, en HL alternativo
+C 0x2A8A la direccion de la fila
+C 0x2A8D HL + 32
+C 0x2A8F los registros de los nombres
+C 0x2A90 el puerto de datos
+C 0x2A93 una fila
+C 0x2A97 otra
+L 0x2A9A direccion_hl Direccion HL para escribir
+C 0x2A9A byte bajo
+C 0x2A9E bit 6: para escribir
+L 0x2AA3 numera_rectangulo D filas de E casillas con caracteres seguidos, desde A' + 1
+C 0x2AA5 la direccion de la fila
+C 0x2AAA el caracter siguiente
+C 0x2AB0 HL + 32
+L 0x2AB5 apaga Apaga la pantalla y calla
+C 0x2AB8 registro 1 con la pantalla apagada
+L 0x2ABE direccion_de Direccion DE para escribir
+C 0x2ABE byte bajo
+C 0x2AC2 bit 6: para escribir
+L 0x2AC7 manda_buffer B bytes de 0xE050
+L 0x2ACA manda_bytes B bytes de HL al puerto de datos
+C 0x2ACC el `outi` ya descuenta B
+L 0x2AD2 pone_registro Registro B del VDP con el valor C
+C 0x2AD2 el valor
+C 0x2AD6 bit 7: es un registro
+L 0x2ADB tres_registros Tres parejas valor y registro de HL
+C 0x2ADD el valor
+C 0x2ADF el registro
+C 0x2AE4 tres
+L 0x2AE8 borra_variables BC + 1 bytes a cero desde 0xE02F
+C 0x2AEB 0xE030
+C 0x2AEE el primero, y el `ldir` lo repite
+C 0x2AF0 BC mas
+D 0x2AF3 0x2B12 resto_de_la_bios 31 bytes que son los de la BIOS del MSX en esta misma direccion: el programa se monto encima de una copia suya
+F 0x2AF3 16
+D 0x2B12 0x2B30 piezas_b Donde esta cada dibujo de la segunda pieza (dos sprites), 0 a 14
+F 0x2B12 w5
+D 0x2B30 0x2B64 piezas_c La tercera pieza: 0 a 17 de cuatro sprites y 20 a 25 de dos. 1 a 17 son para cuando no hay segunda
+F 0x2B30 w6
+D 0x2B64 0x2B8E piezas_a La primera pieza, cabeza y tronco (cuatro sprites), 0 a 20
+F 0x2B64 w7
+D 0x2B8E 0x2BC4 piezas_d La cuarta pieza, las piernas (cuatro sprites), 0 a 26
+F 0x2B8E w9
+D 0x2BC4 0x2BDC pieza_b_00 2 sprites
+D 0x2BDC 0x2BFE pieza_b_01 2 sprites
+D 0x2BFE 0x2C1A pieza_b_02 2 sprites
+D 0x2C1A 0x2C3D pieza_b_03 2 sprites
+D 0x2C3D 0x2C63 pieza_b_04 2 sprites
+D 0x2C63 0x2C7E pieza_b_05 2 sprites
+D 0x2C7E 0x2C92 pieza_b_10 2 sprites
+D 0x2C92 0x2CA3 pieza_b_11 2 sprites
+D 0x2CA3 0x2CD2 pieza_c_01 4 sprites
+D 0x2CD2 0x2CF0 pieza_c_03 4 sprites
+D 0x2CF0 0x2D22 pieza_c_04 4 sprites
+D 0x2D22 0x2D52 pieza_c_05 4 sprites
+D 0x2D52 0x2D76 pieza_c_06 4 sprites
+D 0x2D76 0x2DC6 pieza_c_07 4 sprites
+D 0x2DC6 0x2DF8 pieza_c_08 4 sprites
+D 0x2DF8 0x2E1B pieza_c_09 4 sprites
+D 0x2E1B 0x2E50 pieza_c_10 4 sprites
+D 0x2E50 0x2E74 pieza_c_11 4 sprites
+D 0x2E74 0x2EA5 pieza_c_12 4 sprites
+D 0x2EA5 0x2EE2 pieza_c_13 4 sprites
+D 0x2EE2 0x2F3C pieza_c_14 4 sprites
+D 0x2F3C 0x2F79 pieza_c_15 4 sprites
+D 0x2F79 0x2FB6 pieza_c_16 4 sprites
+D 0x2FB6 0x2FEC pieza_c_17 4 sprites
+D 0x2FEC 0x3012 pieza_c_18 4 sprites
+D 0x3012 0x3016 pieza_a_00 4 sprites
+D 0x3016 0x302C pieza_a_01 4 sprites
+D 0x302C 0x3044 pieza_a_02 4 sprites
+D 0x3044 0x305B pieza_a_03 4 sprites
+D 0x305B 0x306E pieza_a_05 4 sprites
+D 0x306E 0x308F pieza_a_06 4 sprites
+D 0x308F 0x30AD pieza_a_07 4 sprites
+D 0x30AD 0x30D3 pieza_a_08 4 sprites
+D 0x30D3 0x30EA pieza_a_09 4 sprites
+D 0x30EA 0x3115 pieza_a_10 4 sprites
+D 0x3115 0x3133 pieza_a_11 4 sprites
+D 0x3133 0x3163 pieza_a_12 4 sprites
+D 0x3163 0x3184 pieza_a_13 4 sprites
+D 0x3184 0x319E pieza_a_14 4 sprites
+D 0x319E 0x31B2 pieza_a_15 4 sprites
+D 0x31B2 0x31C3 pieza_a_17 4 sprites
+D 0x31C3 0x31EB pieza_a_18 4 sprites
+D 0x31EB 0x3218 pieza_d_00 4 sprites
+D 0x3218 0x3241 pieza_d_01 4 sprites
+D 0x3241 0x327C pieza_d_02 4 sprites
+D 0x327C 0x32B1 pieza_d_03 4 sprites
+D 0x32B1 0x32E4 pieza_d_04 4 sprites
+D 0x32E4 0x3317 pieza_d_05 4 sprites
+D 0x3317 0x333D pieza_d_06 4 sprites
+D 0x333D 0x336B pieza_d_08 4 sprites
+D 0x336B 0x3396 pieza_d_10 4 sprites
+D 0x3396 0x33B7 pieza_d_11 4 sprites
+D 0x33B7 0x3409 pieza_d_12 4 sprites
+D 0x3409 0x3451 pieza_d_13 4 sprites
+D 0x3451 0x3461 pieza_d_14 4 sprites
+D 0x3461 0x3498 pieza_d_15 4 sprites
+D 0x3498 0x34D5 pieza_d_16 4 sprites
+D 0x34D5 0x34F0 pieza_d_17 4 sprites
+D 0x34F0 0x3518 pieza_d_18 4 sprites
+D 0x3518 0x352E pieza_d_19 4 sprites
+D 0x352E 0x3554 pieza_d_20 4 sprites
+D 0x3554 0x355A pieza_d_21 4 sprites
+D 0x355A 0x3576 pieza_d_22 4 sprites
+D 0x3576 0x359E pieza_d_23 4 sprites
+D 0x359E 0x35CC pieza_d_24 4 sprites
+D 0x35CC 0x35E2 pieza_d_25 4 sprites
+D 0x35E2 0x35F1 pieza_c_20 2 sprites
+D 0x35F1 0x3604 pieza_c_22 2 sprites
+D 0x3604 0x3613 pieza_c_24 2 sprites
+D 0x3613 0x3624 pieza_b_09 2 sprites
+D 0x3624 0x3635 pieza_b_08 2 sprites
+D 0x3635 0x3649 pieza_b_13 2 sprites
+D 0x3649 0x365A pieza_b_14 2 sprites
+D 0x365A 0x367C pieza_a_04 4 sprites
+D 0x367C 0x36A2 pieza_a_16 4 sprites
+D 0x36A2 0x36C3 pieza_b_12 2 sprites
+D 0x36C3 0x36E7 pieza_b_06 2 sprites
+D 0x36E7 0x3708 pieza_b_07 2 sprites
+D 0x3708 0x373C pieza_c_02 4 sprites
+D 0x373C 0x375A pieza_c_19 4 sprites
+D 0x375A 0x3773 pieza_a_19 4 sprites
+D 0x3773 0x3784 pieza_a_20 4 sprites
+D 0x3784 0x3793 pieza_d_09 4 sprites
+D 0x3793 0x37AC pieza_d_26 4 sprites
+D 0x37AC 0x37C3 pieza_c_21 2 sprites
+D 0x37C3 0x37DD pieza_c_23 2 sprites
+D 0x37DD 0x37F4 pieza_c_25 2 sprites
+D 0x37F4 0x382A posturas Las 27 posturas: donde esta la lista de dibujos de cada una
+F 0x37F4 w9
+D 0x382A 0x3830 postura_00 Postura 0, quieto antes del salto de altura: cuadros y cuatro piezas por dibujo, y se queda asi
+F 0x382A 5,1
+D 0x3830 0x3877 postura_01 Postura 1, corre: cuadros y cuatro piezas por dibujo, y vuelve a empezar
+F 0x3830 5,5,5,5,5,5,5,5,5,5,5,5,5,5,1
+D 0x3877 0x387D postura_02 Postura 2, pasa la raya: cuadros y cuatro piezas por dibujo, y se queda asi
+F 0x3877 5,1
+D 0x387D 0x3883 postura_03 Postura 3, salto de longitud, en el aire: cuadros y cuatro piezas por dibujo, y se queda asi
+F 0x387D 5,1
+D 0x3883 0x3889 postura_04 Postura 4, salto de longitud, a punto de caer: cuadros y cuatro piezas por dibujo, y se queda asi
+F 0x3883 5,1
+D 0x3889 0x388F postura_05 Postura 5, salto de longitud, en el foso: cuadros y cuatro piezas por dibujo, y se queda asi
+F 0x3889 5,1
+D 0x388F 0x3895 postura_06 Postura 6, salto de altura, despega: cuadros y cuatro piezas por dibujo, y se queda asi
+F 0x388F 5,1
+D 0x3895 0x389B postura_07 Postura 7, salto de altura, de espaldas: cuadros y cuatro piezas por dibujo, y se queda asi
+F 0x3895 5,1
+D 0x389B 0x38A1 postura_08 Postura 8, salto de altura, en la colchoneta: cuadros y cuatro piezas por dibujo, y se queda asi
+F 0x389B 5,1
+D 0x38A1 0x38B1 postura_11 Postura 11, salta la valla: cuadros y cuatro piezas por dibujo, y sigue corriendo
+F 0x38A1 5,5,5,1
+D 0x38B1 0x38B7 postura_12 Postura 12, peso, ya lanzado: cuadros y cuatro piezas por dibujo, y se queda asi
+F 0x38B1 5,1
+D 0x38B7 0x38C2 postura_13 Postura 13, peso, gira: cuadros y cuatro piezas por dibujo, y vuelve a empezar
+F 0x38B7 5,5,1
+D 0x38C2 0x38C8 postura_14 Postura 14, peso, quieto: cuadros y cuatro piezas por dibujo, y se queda asi
+F 0x38C2 5,1
+D 0x38C8 0x38CE postura_15 Postura 15, disco, quieto: cuadros y cuatro piezas por dibujo, y se queda asi
+F 0x38C8 5,1
+D 0x38CE 0x38D9 postura_16 Postura 16, disco, gira: cuadros y cuatro piezas por dibujo, y vuelve a empezar
+F 0x38CE 5,5,1
+D 0x38D9 0x38DF postura_17 Postura 17, disco, ya lanzado: cuadros y cuatro piezas por dibujo, y se queda asi
+F 0x38D9 5,1
+D 0x38DF 0x38E5 postura_18 Postura 18, jabalina, quieto: cuadros y cuatro piezas por dibujo, y se queda asi
+F 0x38DF 5,1
+D 0x38E5 0x3909 postura_19 Postura 19, jabalina, corre: cuadros y cuatro piezas por dibujo, y vuelve a empezar
+F 0x38E5 5,5,5,5,5,5,5,1
+D 0x3909 0x390F postura_20 Postura 20, jabalina, ya lanzada: cuadros y cuatro piezas por dibujo, y se queda asi
+F 0x3909 5,1
+D 0x390F 0x3915 postura_21 Postura 21, pertiga, quieto: cuadros y cuatro piezas por dibujo, y se queda asi
+F 0x390F 5,1
+D 0x3915 0x3939 postura_22 Postura 22, pertiga, corre: cuadros y cuatro piezas por dibujo, y vuelve a empezar
+F 0x3915 5,5,5,5,5,5,5,1
+D 0x3939 0x395D postura_23 Postura 23, pertiga, corre con ella bajada: cuadros y cuatro piezas por dibujo, y vuelve a empezar
+F 0x3939 5,5,5,5,5,5,5,1
+D 0x395D 0x3963 postura_24 Postura 24, pertiga, empieza a subir: cuadros y cuatro piezas por dibujo, y se queda asi
+F 0x395D 5,1
+D 0x3963 0x3969 postura_25 Postura 25, pertiga, cabeza abajo: cuadros y cuatro piezas por dibujo, y se queda asi
+F 0x3963 5,1
+D 0x3969 0x396F postura_09 Postura 9, pertiga, por encima del liston: cuadros y cuatro piezas por dibujo, y se queda asi
+F 0x3969 5,1
+D 0x396F 0x3975 postura_26 Postura 26, pertiga, suelta: cuadros y cuatro piezas por dibujo, y se queda asi
+F 0x396F 5,1
+D 0x3975 0x397B postura_10 Postura 10, pertiga, en la colchoneta: cuadros y cuatro piezas por dibujo, y se queda asi
+F 0x3975 5,1
+D 0x397B 0x3980 col_tribuna Colores de la tribuna: parejas de cuantos y color, y un cero
+F 0x397B 2,2,1
+D 0x3980 0x3989 col_arriba Colores del tercio de arriba
+F 0x3980 2
+D 0x3989 0x3990 col_medio Colores del de en medio
+F 0x3989 2
+D 0x3990 0x399D col_abajo Colores del de abajo
+F 0x3990 2
+D 0x399D 0x39A0 col_fondo_vallas Colores de 32 caracteres para vallas y rayas
+F 0x399D 3
+D 0x39A0 0x39AD col_liston Colores de los postes y el liston, tres veces
+F 0x39A0 4
+D 0x39AD 0x39B2 col_pertiga Colores de los 64 caracteres de la pertiga: cielo y cesped
+F 0x39AD 2,2,1
+D 0x39B2 0x39B5 col_colchoneta Colores de la colchoneta
+F 0x39B2 3
+D 0x39B5 0x39BA col_pertiga_mano Colores de la pertiga que lleva el atleta
+F 0x39B5 2,2,1
+D 0x39BA 0x39CC g_palo El liston visto en diagonal, dos lineas por punto. Se usa dos veces: 16 bytes desde aqui y 10 desde 0x39C2
+F 0x39BA 8
+D 0x39CC 0x3A1C cifras_cartel Las diez cifras de los carteles, en negativo: en el sprite blanco quedan huecas
+F 0x39CC 8
+D 0x3A1C 0x3A24 g_raya La raya del suelo
+F 0x3A1C 8
+D 0x3A24 0x3A48 g_postes Las bases de los postes, tres trozos empaquetados
+F 0x3A24 16
+D 0x3A48 0x3A5E g_colchoneta La colchoneta: el borde y la parte lisa
+F 0x3A48 16
+D 0x3A5E 0x3A71 g_marcador Los siete caracteres del marcador
+F 0x3A5E 19
+D 0x3A71 0x3B2F g_tribuna La tribuna con el publico: 24 caracteres
+F 0x3A71 16
+D 0x3B2F 0x3B4B g_valla La valla de pie, 12 caracteres
+F 0x3B2F 14
+D 0x3B4B 0x3B6B g_valla_tumbada La valla tumbada, 10 caracteres
+F 0x3B4B 16
+D 0x3B6B 0x3BD8 g_logotipo El logotipo de Activision, 24 caracteres
+F 0x3B6B 16
+D 0x3BD8 0x3CE8 g_letras 37 letras, cifras y signos. La B y la F faltan; en el sitio de la K hay un asterisco y en el de la Q una almohadilla
+F 0x3BD8 16
+B 0x3CE8 ===== EL SONIDO =====
+L 0x3CE8 sonido_calla Entrada 1 del sonido: callar
+L 0x3CEB sonido_pide Entrada 2: pedir el sonido A
+L 0x3CEE sonido_cuadro Entrada 3: un cuadro
+L 0x3CF1 calla Borra las variables del sonido y calla los tres canales
+C 0x3CF4 desde 0xE300
+C 0x3CF9 37 bytes mas
+C 0x3CFF 0xE31F: tonos y ruido apagados
+C 0x3D01 0xBF
+C 0x3D04 volumenes y ritmo de partida
+C 0x3D07 envolvente
+C 0x3D0A y los manda al PSG
+D 0x3D0D 0x3D0E sin_uso_3D0D Un `ret` suelto que no alcanza nadie
+L 0x3D0E pide Pone en marcha el sonido A, de 0 a 8, si en su canal no hay uno mas importante
+C 0x3D0E no hay mas
+C 0x3D10 no es un sonido
+C 0x3D18 para el motor mientras lo cambia
+C 0x3D1A dos bytes por sonido
+C 0x3D1E la lista de sonidos
+C 0x3D25 HL = el sonido
+C 0x3D26 el canal
+C 0x3D27 ocho bytes por canal
+C 0x3D2A IX = 0xE300
+C 0x3D2F la ficha del canal
+C 0x3D32 su importancia
+C 0x3D33 el que suena vale mas
+C 0x3D38 desde ahora manda este
+C 0x3D3C por donde va
+C 0x3D42 empieza en el cuadro siguiente
+L 0x3D47 pide_fin Vuelve a poner en marcha el motor
+C 0x3D49 0xE32A
+L 0x3D51 toca Un cuadro de sonido: tres canales y catorce registros
+C 0x3D51 0xE32A
+C 0x3D54 el motor esta parado
+C 0x3D55 aun se esta pidiendo un sonido
+C 0x3D56 tres canales
+C 0x3D5C los periodos
+C 0x3D60 y los volumenes
+C 0x3D63 0xE328: el volumen de este canal; no lo lee nadie
+L 0x3D66 toca_canal Un canal: IX = su ficha, IY = su periodo
+C 0x3D67 por donde va, byte alto
+C 0x3D6A nada que tocar
+C 0x3D6D cuadros que faltan
+C 0x3D74 un cuadro menos
+L 0x3D79 lee_orden Lee ordenes hasta que una pida esperar
+C 0x3D79 DE = la orden
+C 0x3D80 guarda la orden
+C 0x3D83 0x30 a 0x3F: esperar
+C 0x3D89 0x14 en adelante: se acabo
+C 0x3D8E dos bytes
+C 0x3D8F la tabla de ordenes
+C 0x3D95 HL = la entrada
+C 0x3D9B A = el byte que sigue
+C 0x3D9C la rutina de la orden
+L 0x3D9D canal_siguiente Pasa al canal que viene
+C 0x3DA0 ocho bytes por ficha
+C 0x3DA2 dos por periodo
+C 0x3DA9 y manda los registros al PSG
+D 0x3DAC 0x3DD4 ordenes_sonido Las veinte ordenes, 0x00 a 0x13. 0x03, 0x07 y 0x0B no se han escrito
+F 0x3DAC w4
+L 0x3DD4 orden_vacia Ordenes 0x03, 0x07 y 0x0B: vuelve a leer la misma orden y se queda dando vueltas. Ningun sonido las usa
+L 0x3DD7 espera 0x30 a 0x3E: una nota de duracion fija; 0x3F: los cuadros que diga el byte siguiente
+C 0x3DD8 cual de las quince
+C 0x3DDC 0x3F
+C 0x3DDE la tabla de duraciones
+C 0x3DE5 los cuadros
+L 0x3DE6 pone_espera Apunta la espera y por donde seguir
+C 0x3DEA la orden siguiente
+L 0x3DF3 espera_n 0x3F n: espera n cuadros
+C 0x3DF4 el byte que sigue
+D 0x3DF7 0x3E06 duraciones De la redonda (96 cuadros) hacia abajo, con puntillos y tresillos
+F 0x3DF7 5
+L 0x3E06 orden_acabar Orden 0x0C, o de 0x14 en adelante: el canal queda libre
+C 0x3E08 sin direccion no hay nada que tocar
+C 0x3E0E y su importancia, a cero
+D 0x3E14 0x3E21 sin_uso_3E14 Guarda una espera como 0x3DE6. No la alcanza nadie
+F 0x3E14 13
+L 0x3E21 orden_cuenta Orden 0x0D n: contador de vueltas
+L 0x3E27 orden_bucle Orden 0x0E: vuelve a la direccion que sigue hasta gastar el contador
+C 0x3E27 ix+5
+C 0x3E2B aun quedan
+C 0x3E2D salta la direccion
+L 0x3E31 bucle_salta Aun quedan vueltas
+C 0x3E34 la direccion, byte bajo
+C 0x3E39 y alto
+D 0x3E3F 0x3E4A sin_uso_3E3F Un salto igual que el de la orden 0x10. No lo alcanza nadie
+F 0x3E3F 11
+L 0x3E4A orden_salta Orden 0x10: sigue en otra direccion
+C 0x3E4A la direccion, byte bajo
+C 0x3E4F y alto
+L 0x3E55 orden_ruido Orden 0x13 n: periodo del ruido
+C 0x3E55 0xE31E: registro 6
+L 0x3E5B orden_forma Orden 0x11 n: forma de la envolvente, y la vuelve a empezar
+C 0x3E5E registro 13
+C 0x3E60 escribe directamente en el PSG
+C 0x3E65 dos veces
+L 0x3E6C orden_envolvente Orden 0x12: periodo de la envolvente
+C 0x3E6C 0xE323: byte bajo
+C 0x3E71 0xE324: byte alto
+L 0x3E77 volumen_a Orden 0x02 n: volumen del canal A
+C 0x3E77 0xE320: registro 8
+L 0x3E7D volumen_b Orden 0x06 n: el del B
+C 0x3E7D 0xE321: registro 9
+L 0x3E83 volumen_c Orden 0x0A n: el del C
+C 0x3E83 0xE322: registro 10
+L 0x3E89 nota_a Orden 0x00: nota del canal A
+C 0x3E8C registros 0 y 1
+L 0x3E92 mezcla_a Orden 0x01 n: tono y ruido del canal A
+C 0x3E92 mascara del canal A: bits 0 y 3
+L 0x3E94 mezcla Cambia los dos bits de un canal en el registro 7
+C 0x3E99 los demas canales, como estan
+C 0x3E9A los dos bits: o lo que habia en esos sitios, que ya es cero
+L 0x3EA1 nota_b Orden 0x04: nota del canal B
+C 0x3EA4 registros 2 y 3
+L 0x3EAA mezcla_b Orden 0x05 n: tono y ruido del B
+C 0x3EAA mascara del canal B
+L 0x3EAE nota_c Orden 0x08: nota del canal C
+C 0x3EB1 registros 4 y 5
+L 0x3EB7 mezcla_c Orden 0x09 n: tono y ruido del C
+C 0x3EB7 mascara del canal C
+L 0x3EBB periodo HL = periodo: nota en la mitad alta y octava en la baja. 0xFF: los dos bytes que siguen tal cual, pero ese camino vuelve mal
+C 0x3EBC 0xFF: un periodo suelto. Va por un camino que no saca AF de la pila
+C 0x3EC0 octava
+C 0x3EC2 B = la octava
+C 0x3EC4 la nota
+C 0x3EC6 nota, por dos
+C 0x3ECF la nota por dos
+C 0x3ED0 doce palabras
+C 0x3ED4 byte alto
+C 0x3ED6 byte bajo
+C 0x3EDB octava cero
+L 0x3EDC octava Media por cada octava que sube
+C 0x3EDE HL entre dos
+L 0x3EE3 periodo_directo Byte alto y byte bajo. Fallo: el `push af` de 0x3EBB no se deshace
+C 0x3EE3 byte alto
+C 0x3EE5 H
+C 0x3EE8 L
+C 0x3EE9 AF sigue en la pila: este `ret` no volveria a su sitio. Ninguno de los sonidos usa la nota 0xFF
+D 0x3EEA 0x3F02 notas Periodos de las doce notas de la octava mas baja
+F 0x3EEA 2
+L 0x3F02 orden_rutina Orden 0x0F: llama a una rutina. La usa el sonido 1 para poner en marcha el 8
+C 0x3F02 byte bajo
+C 0x3F05 byte alto
+C 0x3F09 y sigue
+L 0x3F0C llama_hl `jp (hl)`
+L 0x3F0D orden_siguiente Avanza y lee otra orden
+C 0x3F0D la siguiente
+C 0x3F0E ix+2 e ix+3: por donde va
+L 0x3F17 manda_psg Los registros 12 a 0 del PSG, de arriba abajo
+C 0x3F17 de 0xE324 hacia abajo
+C 0x3F1A del 12 al 1
+C 0x3F1C numero de registro
+C 0x3F1E elige registro
+C 0x3F20 el puerto del valor
+C 0x3F22 y su valor
+C 0x3F24 hasta el registro 1
+C 0x3F28 el registro 0, aparte
+C 0x3F2A el registro 0
+D 0x3F2F 0x3F31 sonido_0 Canal C. Sus ordenes caen en la tabla que sigue, cuyo primer byte (0x2F) lo acaba: solo sirve para callar el canal
+F 0x3F2F 2
+D 0x3F31 0x3F43 sonidos Donde esta cada sonido, del 0 al 8. El valor del 0 es 0x3F2F
+F 0x3F31 w9
+D 0x3F43 0x3F52 sonido_2 El pie del atleta 1: canal A, ruido
+D 0x3F52 0x3F61 sonido_3 El pie del atleta 2: canal B, ruido
+D 0x3F61 0x3F66 sonido_6 Canal A: salta a mitad del sonido 1. Nadie lo pide
+F 0x3F61 2,1,w1
+D 0x3F66 0x3F6B sonido_1 1000 puntos o mas, canal A: pone en marcha el sonido 8 (0x3FB2)
+F 0x3F66 2,1,w1
+D 0x3F6B 0x3F97 sonido_1_sigue La melodia y el ruido del publico
+F 0x3F6B 16
+D 0x3F97 0x3FB2 sonido_8 La segunda voz, canal B. La pone en marcha el sonido 1
+F 0x3F97 16
+L 0x3FB2 pide_sonido_8 La llama la orden 0x0F del sonido 1
+D 0x3FB7 0x3FD1 sonido_4 El peso, el disco o la jabalina tocan el suelo: canal A
+D 0x3FD1 0x3FEA sonido_7 El liston al suelo: canal A con envolvente
+D 0x3FEA 0x4000 sonido_5 El disparo de salida: canal C, ruido con envolvente. Acaba en el ultimo byte del cartucho
+P 0x0052 0x00AC 0x00B5 0x0151 0x0183 0x01C4 0x01C9 0x0255 0x0262 0x02FB 0x030B 0x03F3 0x0448 0x0638 0x0863 0x08A1 0x08E4 0x091C 0x0927 0x0936 0x097E 0x09AF 0x0A49 0x0A52 0x0A81 0x0AA2 0x0B83 0x0B9B 0x0C6A 0x0CCE 0x0D25 0x0D95 0x0DA4 0x0E05 0x0E18 0x0E3E 0x0E61 0x0F12 0x0F1B 0x0F24 0x0F2D 0x0F82 0x0FA9 0x0FB4 0x0FE1 0x1003 0x105A 0x1218 0x129A 0x12B7 0x1319 0x1345 0x1355 0x1366 0x13FB 0x1412 0x1431 0x1437 0x1453 0x15CB 0x15F4 0x15F9 0x17B8 0x17C2 0x1834 0x1841 0x18B4 0x1938 0x1944 0x194E 0x1961 0x1978 0x1981 0x19DF 0x1B17 0x1B26 0x1B51 0x1B72 0x1B86 0x1B9D 0x1BCA 0x1BDA 0x1BF0 0x1BF5 0x1C0E 0x1C13 0x1C21 0x1CCA 0x1CCF 0x1CD9 0x1CEC 0x1CF1 0x1D0A 0x1D34 0x1D3C 0x1D73 0x1D8F 0x1DD5 0x1DE8 0x1E0F 0x1E16 0x1E7C 0x1E84 0x1EB7 0x201E 0x22A3 0x22BB 0x22C7 0x2301 0x2348 0x23A8 0x2476 0x24D1 0x293F 0x3D1E 0x3D8F 0x3DDE 0x3ED0
